@@ -321,14 +321,18 @@ test('tekst die op een formule lijkt wordt als tekst bewaard', () => {
 });
 
 console.log('\nGemengde smaken per pakket');
-test('enkel 5 + 1, 10 + 2, Skilat en XL Skilat kunnen gemengd worden', () => {
-  assert.deepEqual([...A('PRODUCTEN').filter(p => p.mengen).map(p => p.id)], ['jenever-6', 'jenever-12', 'skilat', 'skilat-xl']);
+test('5 + 1, 10 + 2, Skilat, XL Skilat en 10 jenevers + spel kunnen gemengd worden', () => {
+  assert.deepEqual([...A('PRODUCTEN').filter(p => p.mengen).map(p => p.id)], ['jenever-6', 'jenever-12', 'skilat', 'skilat-xl', 'spel-10']);
 });
 test('gelijk verdelen en smaaktekst in vaste volgorde', () => {
   const v = A('verdeelGelijk');
   assert.deepEqual({ ...v(['Citroen', 'Appel'], 22) }, { Citroen: 11, Appel: 11 });
   assert.deepEqual({ ...v(['Graan', 'Citroen', 'Appel'], 22) }, { Graan: 8, Citroen: 7, Appel: 7 });
   assert.deepEqual({ ...v(['Appel', 'Citroen', 'Cactus', 'Graan'], 6) }, { Appel: 2, Citroen: 2, Cactus: 1, Graan: 1 });
+  const zes = ['Citroen', 'Appel', 'Graan', 'Cactus', 'Baileys', 'Vanille'];
+  assert.deepEqual(Object.values(v(zes, 6)), [1, 1, 1, 1, 1, 1], '5 + 1 met 6 verschillende smaken');
+  assert.equal(A('smaakTekst')(v(zes, 6)), 'Citroen 1 + Appel 1 + Graan 1 + Cactus 1 + Baileys 1 + Vanille 1');
+  assert.deepEqual(JSON.parse(JSON.stringify(A('smaakVerdeling')('Citroen 1 + Appel 1 + Graan 1 + Cactus 1 + Baileys 1 + Vanille 1', 1, 6))).map(x => x.jenevers), [1, 1, 1, 1, 1, 1]);
   const t = A('smaakTekst');
   assert.equal(t({ Appel: 3, Citroen: 3 }), 'Citroen 3 + Appel 3', 'volgorde van de smakenlijst');
   assert.equal(t({ Appel: 6 }), 'Appel');
