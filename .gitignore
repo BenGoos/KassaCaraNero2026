@@ -1,0 +1,9 @@
+# Handleiding / readme niet publiceren
+README.md
+HANDLEIDING.md
+
+# Lokale Claude-instellingen
+.claude/
+
+# macOS
+.DS_Store

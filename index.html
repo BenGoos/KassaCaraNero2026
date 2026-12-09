@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C0201A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kassa">
+<title>Kassa Kerstmarkt FC Cara Nero</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --rood:#C0201A; --rood-donker:#951811; --rood-licht:#FCE9E8;
+  --blauw:#DCEFFA; --blauw-mid:#A9D6F2; --blauw-donker:#1F5F86;
+  --tekst:#1C1C1E; --grijs:#6E6E73; --rand:#E3E7EB; --achtergrond:#F2F7FB;
+  --groen:#1E8E3E; --groen-licht:#E6F4EA; --oranje:#E37400;
+  --kop-h:64px; --balk-h:0px;
+  --veilig-boven:env(safe-area-inset-top,0px);
+  --veilig-onder:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--achtergrond);color:var(--tekst);
+  overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+input{-webkit-user-select:text;user-select:text;font:inherit}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+h1,h2,h3,h4{margin:0}
+
+/* ---------- Kopbalk ---------- */
+.kop{position:fixed;top:0;left:0;right:0;z-index:20;height:calc(var(--kop-h) + var(--veilig-boven));padding:var(--veilig-boven) 4px 0 8px;
+  background:var(--rood);color:#fff;display:flex;align-items:center;gap:8px}
+.status{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px 0 10px;border-radius:24px;background:rgba(255,255,255,.16);
+  color:#fff;font-size:14px;font-weight:700;max-width:60%;min-width:0}
+.status span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bol{width:16px;height:16px;border-radius:50%;flex:none;background:#bbb;box-shadow:0 0 0 2px #fff}
+.status.groen .bol{background:#34C759}
+.status.oranje .bol{background:#FF9F0A}
+.status.rood .bol{background:#FF3B30;animation:knipper 1.2s infinite}
+.status.bezig .bol{animation:knipper .6s infinite}
+@keyframes knipper{50%{opacity:.35}}
+.kop-titel{flex:1;min-width:0;text-align:right;font-weight:800;font-size:16px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kop-titel small{display:block;font-weight:500;font-size:13px;opacity:.9;overflow:hidden;text-overflow:ellipsis}
+.menuknop{flex:none;width:60px;height:60px;border-radius:14px;color:#fff;font-size:30px;line-height:1}
+.menuknop:active{background:rgba(255,255,255,.2)}
+
+main{padding-top:calc(var(--kop-h) + var(--veilig-boven))}
+
+/* ---------- Kassa ---------- */
+#view-kassa{padding-bottom:calc(var(--balk-h) + 16px)}
+.tabs{position:sticky;top:calc(var(--kop-h) + var(--veilig-boven));z-index:10;display:grid;grid-template-columns:repeat(5,1fr);
+  background:#fff;border-bottom:1px solid var(--rand);box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.tab{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700;
+  color:var(--grijs);border-bottom:4px solid transparent}
+.tab .ico{font-size:22px;line-height:1}
+.tab[aria-selected="true"]{color:var(--rood);border-bottom-color:var(--rood);background:var(--rood-licht)}
+.cat-titel{font-size:15px;font-weight:700;color:var(--blauw-donker);padding:12px 14px 0;text-transform:uppercase;letter-spacing:.04em}
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px 12px}
+@media (min-width:600px){.raster{grid-template-columns:repeat(3,1fr)}}
+.product{position:relative;min-height:88px;background:#fff;border:2px solid var(--blauw-mid);border-radius:16px;padding:10px 12px;
+  text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.06);
+  transition:transform .08s}
+.product:active{transform:scale(.96)}
+.product .naam{font-size:17px;font-weight:700;line-height:1.2}
+.product .extra{font-size:13px;color:var(--grijs);font-weight:600}
+.product .prijs{font-size:19px;font-weight:800;color:var(--rood);font-variant-numeric:tabular-nums}
+.product.jenever{border-color:#E9B8B5}
+.badge{position:absolute;top:-8px;right:-6px;min-width:30px;height:30px;padding:0 7px;border-radius:15px;background:var(--rood);
+  color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff}
+.tik{animation:tik .3s ease-out}
+@keyframes tik{0%{background:var(--blauw-mid);transform:scale(.93)}100%{background:#fff;transform:scale(1)}}
+.bump{animation:bump .25s ease-out}
+@keyframes bump{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* ---------- Vaste balk onderaan ---------- */
+.balk{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:3px solid var(--rood);
+  padding:6px 10px calc(8px + var(--veilig-onder));box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.samenvatting{width:100%;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px;border-radius:12px;text-align:left}
+.samenvatting:active{background:var(--blauw)}
+.sv-links{display:flex;flex-direction:column}
+.sv-aantal{font-size:18px;font-weight:800}
+.sv-hint{font-size:14px;font-weight:600;color:var(--blauw-donker)}
+.sv-totaal{font-size:36px;font-weight:900;color:var(--rood);font-variant-numeric:tabular-nums;white-space:nowrap}
+.balk-knoppen{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:4px}
+
+/* ---------- Knoppen ---------- */
+.knop{min-height:64px;border-radius:14px;font-size:20px;font-weight:800;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.knop:disabled{opacity:.38}
+.knop-rood{background:var(--rood);color:#fff}
+.knop-rood:active:not(:disabled){background:var(--rood-donker)}
+.knop-groen{background:var(--groen);color:#fff}
+.knop-groen:active:not(:disabled){background:#166d2f}
+.knop-licht{background:var(--blauw);color:var(--blauw-donker)}
+.knop-licht:active:not(:disabled){background:var(--blauw-mid)}
+.knop-rand{background:#fff;border:2px solid var(--rand);color:var(--tekst)}
+.knop-gevaar{background:#fff;border:2px solid var(--rood);color:var(--rood)}
+.knop-wit{background:#fff;color:var(--groen)}
+.breed{width:100%}
+.mt{margin-top:10px}
+
+/* ---------- Bestelling (uitklapbaar) ---------- */
+.paneel{position:fixed;left:0;right:0;top:calc(var(--kop-h) + var(--veilig-boven));bottom:var(--balk-h);z-index:25;background:rgba(0,0,0,.4);
+  display:flex;flex-direction:column;justify-content:flex-end}
+.paneel-inhoud{background:#fff;border-radius:20px 20px 0 0;max-height:100%;overflow:auto;padding:14px 14px 8px;overscroll-behavior:contain}
+.paneel-kop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.paneel-kop h2{font-size:20px}
+.leeg{padding:28px 8px;text-align:center;color:var(--grijs);font-size:17px}
+.regel{border-bottom:1px solid var(--rand);padding:10px 0}
+.regel:last-child{border-bottom:0}
+.regel-kop{display:flex;justify-content:space-between;gap:10px;font-size:17px}
+.regel-naam{font-weight:700}
+.regel-sub{color:var(--grijs);font-size:14px;margin-top:2px}
+.regel-totaal{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.regel-bed{display:flex;gap:8px;margin-top:8px;align-items:center}
+.rk{width:64px;height:64px;border-radius:14px;background:var(--blauw);font-size:30px;font-weight:800;color:var(--blauw-donker)}
+.rk:active{background:var(--blauw-mid)}
+.rk-weg{width:auto;padding:0 14px;margin-right:auto;background:var(--rood-licht);color:var(--rood);font-size:16px}
+.regel-aantal{min-width:46px;text-align:center;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+
+/* ---------- Dialogen (bottom sheet) ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.dialoog{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 14px calc(14px + var(--veilig-onder));
+  max-height:94dvh;overflow:auto;overscroll-behavior:contain;animation:omhoog .16s ease-out}
+@keyframes omhoog{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.dialoog h2{font-size:22px;line-height:1.2}
+.dialoog .sub{color:var(--grijs);font-size:16px;margin-top:4px}
+.dialoog-tekst{font-size:17px;line-height:1.4;margin:12px 0}
+.dialoog-tekst ul{margin:6px 0;padding-left:20px}
+.dialoog-knoppen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.smaken{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
+.smaak{min-height:64px;border-radius:14px;background:var(--blauw);font-size:19px;font-weight:800;color:#12384F}
+.smaak:active{background:var(--blauw-mid)}
+.waarborg{background:var(--rood);color:#fff;font-weight:900;font-size:21px;padding:16px 12px;border-radius:14px;text-align:center;margin-top:12px;line-height:1.25}
+.menu-lijst{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.menu-lijst .knop{justify-content:flex-start;font-size:19px}
+.waarschuwing{background:var(--rood-licht);color:var(--rood);padding:10px 12px;border-radius:12px;font-weight:700}
+
+/* ---------- Schermen (afrekenen, geslaagd) ---------- */
+.scherm{position:fixed;inset:0;z-index:40;background:var(--achtergrond);display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+.scherm-kop{flex:none;display:flex;align-items:center;gap:8px;min-height:calc(var(--kop-h) + var(--veilig-boven));padding:var(--veilig-boven) 8px 0;background:var(--rood);color:#fff}
+.scherm-kop h1{font-size:21px;flex:1;text-align:right;padding-right:8px}
+.terug{height:56px;padding:0 16px;font-size:19px;font-weight:800;color:#fff;border-radius:14px;background:rgba(255,255,255,.16)}
+.terug:active{background:rgba(255,255,255,.3)}
+.scherm-body{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 12px calc(12px + var(--veilig-onder));max-width:560px;width:100%;margin:0 auto}
+.label-c{text-align:center;font-size:18px;font-weight:700;color:var(--grijs)}
+.bedrag-groot{font-size:clamp(52px,17vw,96px);font-weight:900;color:var(--rood);text-align:center;font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}
+.bedrag-qr{font-size:clamp(60px,21vw,120px)}
+.mini-regels{background:#fff;border-radius:14px;padding:8px 12px;font-size:15px;color:var(--grijs);max-height:22dvh;overflow:auto}
+.mini-regels div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.keuze{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.keuzeknop{min-height:140px;border-radius:18px;background:#fff;border:3px solid var(--blauw-mid);font-size:24px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.keuzeknop .ico{font-size:46px;line-height:1}
+.keuzeknop:active{background:var(--blauw)}
+.bedragen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vak{background:#fff;border-radius:14px;padding:8px 12px;border:2px solid var(--rand);min-height:76px;display:flex;flex-direction:column;justify-content:center}
+.vak .label{font-size:14px;color:var(--grijs);font-weight:700}
+.vak .waarde{font-size:clamp(24px,7.5vw,34px);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vak-ontv{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;border-color:var(--blauw-mid)}
+.vak-ontv > div{min-width:0}
+.wis{flex:none;width:56px;height:56px;border-radius:12px;background:var(--rood-licht);color:var(--rood);font-weight:800;font-size:16px}
+.tekst-rood{color:var(--rood)}
+.wissel{border-radius:16px;padding:8px 14px;text-align:center;min-height:86px;display:flex;flex-direction:column;justify-content:center}
+.wissel .label{font-size:17px;font-weight:800}
+.wissel .waarde{font-size:clamp(36px,12vw,56px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05}
+.wissel.ok{background:var(--groen-licht);color:var(--groen)}
+.wissel.tekort{background:var(--rood-licht);color:var(--rood)}
+.snel{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr;gap:6px}
+.snel button{min-height:64px;border-radius:12px;background:var(--blauw);font-weight:900;font-size:18px;color:var(--blauw-donker)}
+.snel button:active{background:var(--blauw-mid)}
+.toetsen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.toetsen button{min-height:64px;border-radius:12px;background:#fff;border:2px solid var(--rand);font-size:30px;font-weight:800}
+.toetsen button:active{background:var(--blauw)}
+.qr-uitleg{text-align:center;font-size:19px;line-height:1.35;margin-top:8px}
+.qr-hint{text-align:center;color:var(--grijs);font-size:16px}
+.knop-groot{min-height:80px;font-size:22px}
+.duw-onder{margin-top:auto}
+
+.succes{background:var(--groen);color:#fff;align-items:center;justify-content:center;text-align:center}
+.succes-body{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 18px calc(24px + var(--veilig-onder));width:100%;max-width:520px}
+.vink{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--groen);font-size:64px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.succes-titel{font-size:26px;font-weight:900}
+.succes-label{font-size:20px;font-weight:700;opacity:.95}
+.succes-bedrag{font-size:clamp(60px,20vw,110px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.succes .waarborg{background:#fff;color:var(--rood)}
+.succes-klein{font-size:15px;opacity:.9}
+
+/* ---------- Pagina's (overzicht, instellingen) ---------- */
+.pagina{padding:12px 12px 40px;max-width:720px;margin:0 auto}
+.pagina-kop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pagina-kop h1{font-size:22px;flex:1;text-align:right}
+.pagina-kop .knop{min-height:56px;font-size:18px}
+.kaart{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.kaart h3{font-size:18px;margin-bottom:8px;color:var(--rood)}
+.kaart h4{font-size:16px;margin:14px 0 4px;color:var(--blauw-donker)}
+.kaart p{margin:6px 0;line-height:1.4}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--rand);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--grijs);text-transform:uppercase;letter-spacing:.03em}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cat td{font-weight:900;color:var(--blauw-donker);background:var(--blauw);border-bottom:0;padding-top:9px}
+tr.sub td{font-weight:800;border-bottom:2px solid var(--blauw-mid)}
+tr.nul td{color:#A5A5AA}
+tr.totaal td{font-weight:900;border-bottom:0}
+.omzet-groot{font-size:clamp(40px,13vw,60px);font-weight:900;color:var(--rood);font-variant-numeric:tabular-nums;line-height:1.1}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.twee > div{background:var(--blauw);border-radius:12px;padding:10px}
+.twee span{display:block;font-size:14px;font-weight:700;color:var(--blauw-donker)}
+.twee b{font-size:22px;font-variant-numeric:tabular-nums}
+.jenever-totaal{font-size:40px;font-weight:900;color:var(--rood)}
+.melding{padding:12px 14px;border-radius:12px;margin-bottom:12px;font-weight:700;line-height:1.35}
+.melding.fout{background:var(--rood-licht);color:var(--rood)}
+.melding.info{background:var(--blauw);color:var(--blauw-donker)}
+.melding.ok{background:var(--groen-licht);color:var(--groen)}
+.melding.let{background:#FFF1DC;color:#8A4B00}
+.segment{display:grid;grid-template-columns:1fr 1fr;background:var(--blauw);border-radius:16px;padding:4px;gap:4px;margin-bottom:10px}
+.segment button{min-height:56px;border-radius:12px;font-weight:800;font-size:17px;color:var(--blauw-donker)}
+.segment button[aria-pressed="true"]{background:#fff;color:var(--rood);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bijgewerkt{color:var(--grijs);font-size:14px;margin:0 2px 10px}
+.laden{padding:40px 0;text-align:center;color:var(--grijs);font-size:18px}
+label{display:block;font-weight:800;margin:14px 0 6px}
+label:first-child{margin-top:0}
+.veld{width:100%;height:60px;border:2px solid var(--rand);border-radius:12px;padding:0 14px;font-size:18px;background:#fff;color:var(--tekst)}
+.veld:focus{outline:none;border-color:var(--blauw-donker)}
+.pw{display:flex;gap:8px}
+.pw .knop{min-height:60px;flex:none;font-size:16px}
+.hulp{font-size:14px;color:var(--grijs);margin-top:4px}
+.versie{text-align:center;color:var(--grijs);font-size:13px}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(var(--balk-h) + 14px + var(--veilig-onder));transform:translate(-50%,10px);z-index:70;background:#1C1C1E;color:#fff;
+  padding:14px 18px;border-radius:14px;font-weight:800;font-size:17px;width:max-content;max-width:92vw;text-align:center;opacity:0;pointer-events:none;
+  transition:opacity .15s,transform .15s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.toon{opacity:1;transform:translate(-50%,0)}
+.toast.rood{background:var(--rood);font-size:20px}
+</style>
+</head>
+<body>
+
+<header class="kop">
+  <button id="statusKnop" class="status groen" aria-live="polite"><span class="bol"></span><span id="statusTekst">Starten…</span></button>
+  <div class="kop-titel">❄ Kassa<small id="kopToestel">FC Cara Nero</small></div>
+  <button id="menuKnop" class="menuknop" aria-label="Menu">☰</button>
+</header>
+
+<main>
+  <!-- KASSA -->
+  <section id="view-kassa">
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <h2 class="cat-titel" id="catTitel"></h2>
+    <div class="raster" id="raster"></div>
+  </section>
+
+  <!-- OVERZICHT -->
+  <section id="view-overzicht" class="pagina" hidden>
+    <div class="pagina-kop">
+      <button class="knop knop-licht" data-nav="kassa">← Kassa</button>
+      <h1>Overzicht</h1>
+    </div>
+    <div class="segment" role="group" aria-label="Bron">
+      <button id="bronAlle" aria-pressed="true">Alle gsm's</button>
+      <button id="bronLokaal" aria-pressed="false">Deze gsm</button>
+    </div>
+    <button id="vernieuwKnop" class="knop knop-rood breed">⟳ Vernieuwen</button>
+    <div id="overzichtInhoud" class="mt"></div>
+  </section>
+
+  <!-- INSTELLINGEN -->
+  <section id="view-instellingen" class="pagina" hidden>
+    <div class="pagina-kop">
+      <button class="knop knop-licht" data-nav="kassa">← Kassa</button>
+      <h1>Instellingen</h1>
+    </div>
+    <div id="instMelding"></div>
+    <div class="kaart">
+      <label for="instToestel">Naam van dit toestel / verkoper</label>
+      <input id="instToestel" class="veld" type="text" placeholder="bv. Bar 1 of Jan" maxlength="30" autocomplete="off" spellcheck="false">
+      <label for="instUrl">URL van de Apps Script web-app</label>
+      <input id="instUrl" class="veld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="hulp">Eindigt op <b>/exec</b>.</div>
+      <label for="instToken">Geheime code (token)</label>
+      <div class="pw">
+        <input id="instToken" class="veld" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="toonToken" class="knop knop-licht" type="button">Toon</button>
+      </div>
+      <button id="bewaarInst" class="knop knop-rood breed mt">Opslaan</button>
+      <button id="testInst" class="knop knop-licht breed mt">Verbinding testen</button>
+      <div id="testResultaat" class="mt"></div>
+    </div>
+    <div class="kaart">
+      <h3>Wachtrij</h3>
+      <p id="instWachtrij"></p>
+      <button id="nuVerzenden" class="knop knop-licht breed">Nu verzenden</button>
+      <div id="instMislukt"></div>
+    </div>
+    <div class="kaart">
+      <h3>Na het testen</h3>
+      <p>Wis de lokale verkoopgeschiedenis van deze gsm, bv. na de testverkopen. De instellingen blijven bewaard.</p>
+      <button id="wisLokaal" class="knop knop-gevaar breed">Lokale verkoopgegevens wissen</button>
+    </div>
+    <p class="versie" id="versie"></p>
+  </section>
+</main>
+
+<!-- VASTE BALK ONDERAAN -->
+<footer class="balk" id="kassaBalk">
+  <button class="samenvatting" id="samenvatting" aria-expanded="false">
+    <span class="sv-links"><span class="sv-aantal" id="svAantal">0 items</span><span class="sv-hint" id="svHint">▲ Toon bestelling</span></span>
+    <span class="sv-totaal" id="svTotaal">€ 0,00</span>
+  </button>
+  <div class="balk-knoppen">
+    <button class="knop knop-licht" id="wissenKnop">Wissen</button>
+    <button class="knop knop-rood" id="afrekenKnop">Afrekenen</button>
+  </div>
+</footer>
+
+<!-- BESTELLING UITGEKLAPT -->
+<div class="paneel" id="bestellingPaneel" hidden>
+  <div class="paneel-inhoud" id="bestellingInhoud"></div>
+</div>
+
+<!-- SMAAKKEUZE -->
+<div class="overlay" id="smaakDialoog" hidden>
+  <div class="dialoog" role="dialog" aria-modal="true" aria-labelledby="smaakTitel">
+    <h2 id="smaakTitel">Kies smaak</h2>
+    <div class="sub" id="smaakSub"></div>
+    <div class="waarborg" id="smaakWaarborg" hidden>⚠️ Vergeet de ID als waarborg niet!</div>
+    <div class="smaken" id="smaken"></div>
+    <button class="knop knop-rand breed" id="smaakAnnuleer">Annuleren</button>
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="overlay" id="menuDialoog" hidden>
+  <div class="dialoog" role="dialog" aria-modal="true" aria-label="Menu">
+    <h2>Menu</h2>
+    <div class="menu-lijst">
+      <button class="knop knop-licht" data-menu="overzicht">📊&nbsp; Overzicht &amp; totalen</button>
+      <button class="knop knop-licht" data-menu="annuleer">↶&nbsp; Laatste verkoop annuleren</button>
+      <button class="knop knop-licht" data-menu="verzend">⟳&nbsp; <span id="menuVerzend">Nu verzenden</span></button>
+      <button class="knop knop-licht" data-menu="instellingen">⚙&nbsp; Instellingen</button>
+      <button class="knop knop-rand" data-menu="sluit">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<!-- BEVESTIGING -->
+<div class="overlay" id="bevestigDialoog" hidden>
+  <div class="dialoog" role="alertdialog" aria-modal="true" aria-labelledby="bevestigTitel">
+    <h2 id="bevestigTitel"></h2>
+    <div class="dialoog-tekst" id="bevestigTekst"></div>
+    <div class="dialoog-knoppen">
+      <button class="knop knop-rand" id="bevestigNee">Nee</button>
+      <button class="knop knop-rood" id="bevestigJa">Ja</button>
+    </div>
+  </div>
+</div>
+
+<!-- AFREKENEN -->
+<div class="scherm" id="afrekenScherm" hidden>
+  <div class="scherm-kop">
+    <button class="terug" id="afrekenTerug">← Terug</button>
+    <h1 id="afrekenTitel">Afrekenen</h1>
+  </div>
+  <div class="scherm-body" id="afrekenBody"></div>
+</div>
+
+<!-- BETALING GESLAAGD -->
+<div class="scherm succes" id="succesScherm" hidden>
+  <div class="succes-body">
+    <div class="vink">✓</div>
+    <div class="succes-titel">Betaling geregistreerd</div>
+    <div id="succesDetail" style="display:contents"></div>
+    <button class="knop knop-wit breed knop-groot" id="volgendeKnop">Volgende klant</button>
+    <div class="succes-klein" id="succesKlein"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* ===== GEDEELD BEGIN – deze blok is identiek in index.html en Code.gs ===== */
+const CATEGORIEEN = [
+  { id: 'warm', naam: 'Warme dranken', kort: 'Warm', icoon: '☕' },
+  { id: 'koud', naam: 'Koude dranken', kort: 'Koud', icoon: '🥤' },
+  { id: 'jenever', naam: 'Jenever', kort: 'Jenever', icoon: '🥃' },
+  { id: 'spel', naam: 'Jeneverspel', kort: 'Spel', icoon: '🎯' },
+  { id: 'snack', naam: 'Versnaperingen', kort: 'Hapjes', icoon: '🍩' }
+];
+
+// prijs in centen; jenevers = aantal jenevers per stuk; smaak = smaakkeuze nodig
+const PRODUCTEN = [
+  { id: 'choco', naam: 'Chocomelk', cat: 'warm', prijs: 300, soort: 'Chocomelk' },
+  { id: 'koffie', naam: 'Koffie', cat: 'warm', prijs: 300, soort: 'Koffie' },
+  { id: 'livinus', naam: 'Livinus koffie', cat: 'warm', prijs: 500, soort: 'Koffie' },
+  { id: 'choco-amaretto', naam: 'Chocomelk met amaretto', cat: 'warm', prijs: 500, soort: 'Chocomelk' },
+  { id: 'choco-baileys', naam: 'Chocomelk met Baileys', cat: 'warm', prijs: 500, soort: 'Chocomelk' },
+  { id: 'cola', naam: 'Cola', cat: 'koud', prijs: 200, soort: 'Frisdrank/water' },
+  { id: 'cola-zero', naam: 'Cola Zero', cat: 'koud', prijs: 200, soort: 'Frisdrank/water' },
+  { id: 'water', naam: 'Plat water', cat: 'koud', prijs: 200, soort: 'Frisdrank/water' },
+  { id: 'pils', naam: 'Pils', cat: 'koud', prijs: 200, soort: 'Bier (pils)' },
+  { id: 'cava-glas', naam: 'Cava glas', cat: 'koud', prijs: 400, soort: 'Cava glas' },
+  { id: 'cava-fles', naam: 'Cava fles', cat: 'koud', prijs: 2000, soort: 'Cava fles' },
+  { id: 'jenever-1', naam: '1 jenever', cat: 'jenever', prijs: 250, jenevers: 1, smaak: true },
+  { id: 'jenever-6', naam: '5 + 1 jenevers', cat: 'jenever', prijs: 1250, jenevers: 6, smaak: true },
+  { id: 'jenever-12', naam: '10 + 2 jenevers', cat: 'jenever', prijs: 2500, jenevers: 12, smaak: true },
+  { id: 'skilat', naam: 'Skilat (20 jenevers)', cat: 'jenever', prijs: 4000, jenevers: 20, smaak: true },
+  { id: 'skilat-xl', naam: 'XL Skilat (22 jenevers)', cat: 'jenever', prijs: 4250, jenevers: 22, smaak: true },
+  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, smaak: true, waarborg: true },
+  { id: 'nagel', naam: 'Nagel klop', cat: 'spel', prijs: 50, soort: 'Nagel klop' },
+  { id: 'poffertjes-7', naam: '7 poffertjes', cat: 'snack', prijs: 400, soort: 'Poffertjes' },
+  { id: 'poffertjes-15', naam: '15 poffertjes', cat: 'snack', prijs: 600, soort: 'Poffertjes' }
+];
+
+const SMAKEN = ['Citroen', 'Appel', 'Graan', 'Cactus', 'Appel-Kers', 'Baileys', 'Chocolade', 'Vanille',
+  'Galette', 'Amaretto', 'Crème Brûlée', 'Gemengd'];
+
+const SOORTEN = ['Bier (pils)', 'Koffie', 'Chocomelk', 'Frisdrank/water', 'Cava glas', 'Cava fles', 'Poffertjes', 'Nagel klop'];
+
+/**
+ * Berekent alle totalen. Bedragen in centen.
+ * transacties: [{ id, toestel, totaal, betaalwijze ('Cash'|'QR'), status }]
+ * regels:      [{ id, categorie, product, smaak, aantal, regeltotaal, jenevers, status }]
+ * Geannuleerde transacties (en hun regels) tellen niet mee.
+ */
+function berekenTotalen(transacties, regels) {
+  const isGeannuleerd = s => String(s || '').trim().toUpperCase() === 'GEANNULEERD';
+  const res = {
+    omzet: { totaal: 0, cash: 0, qr: 0 },
+    aantalTransacties: 0,
+    aantalGeannuleerd: 0,
+    perToestel: [],
+    categorieen: [],
+    jenever: { totaal: 0, pakketten: [], perSmaak: [] },
+    soorten: []
+  };
+
+  const geldig = {};
+  const toestellen = {};
+  transacties.forEach(t => {
+    if (!t || !t.id) return;
+    if (isGeannuleerd(t.status)) { res.aantalGeannuleerd++; return; }
+    if (geldig[t.id]) return;
+    geldig[t.id] = true;
+    res.aantalTransacties++;
+    res.omzet.totaal += t.totaal;
+    const bw = String(t.betaalwijze || '').trim().toUpperCase();
+    if (bw === 'CASH') res.omzet.cash += t.totaal;
+    else if (bw === 'QR') res.omzet.qr += t.totaal;
+    const naam = String(t.toestel || '').trim() || '(onbekend)';
+    if (!toestellen[naam]) toestellen[naam] = { toestel: naam, aantal: 0, omzet: 0 };
+    toestellen[naam].aantal++;
+    toestellen[naam].omzet += t.totaal;
+  });
+  res.perToestel = Object.keys(toestellen).map(k => toestellen[k])
+    .sort((a, b) => b.aantal - a.aantal || a.toestel.localeCompare(b.toestel));
+
+  const perProduct = {};
+  const pakketten = {};
+  const smaken = {};
+  const soorten = {};
+  regels.forEach(r => {
+    if (!r || !geldig[r.id] || isGeannuleerd(r.status)) return;
+    const sleutel = r.categorie + '|' + r.product;
+    if (!perProduct[sleutel]) perProduct[sleutel] = { categorie: r.categorie, product: r.product, aantal: 0, omzet: 0 };
+    perProduct[sleutel].aantal += r.aantal;
+    perProduct[sleutel].omzet += r.regeltotaal;
+    if (r.jenevers > 0) {
+      res.jenever.totaal += r.jenevers;
+      if (!pakketten[r.product]) pakketten[r.product] = { product: r.product, aantal: 0, jenevers: 0 };
+      pakketten[r.product].aantal += r.aantal;
+      pakketten[r.product].jenevers += r.jenevers;
+      const smaak = String(r.smaak || '').trim() || 'Onbekend';
+      smaken[smaak] = (smaken[smaak] || 0) + r.jenevers;
+    }
+    const p = PRODUCTEN.filter(x => x.naam === r.product)[0];
+    if (p && p.soort) {
+      if (!soorten[p.soort]) soorten[p.soort] = { aantal: 0, omzet: 0 };
+      soorten[p.soort].aantal += r.aantal;
+      soorten[p.soort].omzet += r.regeltotaal;
+    }
+  });
+
+  // Per categorie, in de volgorde van de productlijst (ook producten zonder verkoop)
+  const gebruikt = {};
+  const catNamen = CATEGORIEEN.map(c => c.naam);
+  Object.keys(perProduct).forEach(k => {
+    if (catNamen.indexOf(perProduct[k].categorie) === -1) catNamen.push(perProduct[k].categorie);
+  });
+  catNamen.forEach(catNaam => {
+    const cat = CATEGORIEEN.filter(c => c.naam === catNaam)[0];
+    const lijst = [];
+    if (cat) {
+      PRODUCTEN.filter(p => p.cat === cat.id).forEach(p => {
+        const k = catNaam + '|' + p.naam;
+        gebruikt[k] = true;
+        lijst.push(perProduct[k] || { categorie: catNaam, product: p.naam, aantal: 0, omzet: 0 });
+      });
+    }
+    Object.keys(perProduct).sort().forEach(k => {
+      if (!gebruikt[k] && perProduct[k].categorie === catNaam) { gebruikt[k] = true; lijst.push(perProduct[k]); }
+    });
+    res.categorieen.push({
+      categorie: catNaam,
+      aantal: lijst.reduce((s, x) => s + x.aantal, 0),
+      omzet: lijst.reduce((s, x) => s + x.omzet, 0),
+      producten: lijst.map(x => ({ product: x.product, aantal: x.aantal, omzet: x.omzet }))
+    });
+  });
+
+  // Jenever per pakket (vaste volgorde) en per smaak (meest naar minst)
+  const pakketNamen = PRODUCTEN.filter(p => p.jenevers > 0).map(p => p.naam);
+  Object.keys(pakketten).sort().forEach(n => { if (pakketNamen.indexOf(n) === -1) pakketNamen.push(n); });
+  res.jenever.pakketten = pakketNamen.map(n => pakketten[n] || { product: n, aantal: 0, jenevers: 0 });
+  res.jenever.perSmaak = Object.keys(smaken).map(s => ({ smaak: s, jenevers: smaken[s] }))
+    .sort((a, b) => b.jenevers - a.jenevers || volgorde(a.smaak) - volgorde(b.smaak) || a.smaak.localeCompare(b.smaak));
+  function volgorde(s) { const i = SMAKEN.indexOf(s); return i === -1 ? 999 : i; }
+
+  res.soorten = SOORTEN.map(s => ({ soort: s, aantal: soorten[s] ? soorten[s].aantal : 0, omzet: soorten[s] ? soorten[s].omzet : 0 }));
+  return res;
+}
+/* ===== GEDEELD EINDE ===== */
+
+/* ===== LOGICA BEGIN – pure functies (getest in tests/test.js) ===== */
+function euro(centen) {
+  const c = Math.round(Number(centen) || 0);
+  const neg = c < 0;
+  const abs = Math.abs(c);
+  const heel = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '− ' : '') + '€ ' + heel + ',' + String(abs % 100).padStart(2, '0');
+}
+
+function productOpId(id) { return PRODUCTEN.filter(p => p.id === id)[0] || null; }
+function categorieOpId(id) { return CATEGORIEEN.filter(c => c.id === id)[0] || null; }
+function regelSleutel(productId, smaak) { return productId + '|' + (smaak || ''); }
+
+function bestellingToevoegen(bestelling, productId, smaak) {
+  const sleutel = regelSleutel(productId, smaak);
+  const kopie = bestelling.map(l => Object.assign({}, l));
+  const bestaand = kopie.filter(l => l.sleutel === sleutel)[0];
+  if (bestaand) bestaand.aantal += 1;
+  else kopie.push({ sleutel: sleutel, productId: productId, smaak: smaak || '', aantal: 1 });
+  return kopie;
+}
+function bestellingWijzig(bestelling, sleutel, delta) {
+  return bestelling.map(l => l.sleutel === sleutel ? Object.assign({}, l, { aantal: l.aantal + delta }) : Object.assign({}, l))
+    .filter(l => l.aantal > 0);
+}
+function bestellingVerwijder(bestelling, sleutel) {
+  return bestelling.filter(l => l.sleutel !== sleutel).map(l => Object.assign({}, l));
+}
+/** Enkel geldige regels (onbekende producten uit een oude versie worden genegeerd). */
+function maakRegels(bestelling) {
+  return bestelling.filter(l => productOpId(l.productId) && l.aantal > 0).map(l => {
+    const p = productOpId(l.productId);
+    return {
+      productId: p.id,
+      product: p.naam,
+      categorie: categorieOpId(p.cat).naam,
+      smaak: p.smaak ? (l.smaak || '') : '',
+      aantal: l.aantal,
+      eenheidsprijs: p.prijs,
+      regeltotaal: p.prijs * l.aantal,
+      jenevers: (p.jenevers || 0) * l.aantal
+    };
+  });
+}
+function bestellingTotalen(bestelling) {
+  const regels = maakRegels(bestelling);
+  return {
+    aantal: regels.reduce((s, r) => s + r.aantal, 0),
+    totaal: regels.reduce((s, r) => s + r.regeltotaal, 0),
+    jenevers: regels.reduce((s, r) => s + r.jenevers, 0)
+  };
+}
+function aantalPerProduct(bestelling) {
+  const uit = {};
+  bestelling.forEach(l => { uit[l.productId] = (uit[l.productId] || 0) + l.aantal; });
+  return uit;
+}
+function regelLabel(regel) { return regel.smaak ? regel.product + ' – ' + regel.smaak : regel.product; }
+
+/** Wisselgeld of tekort, in centen. */
+function wisselgeld(totaal, ontvangen) {
+  return ontvangen >= totaal ? { ok: true, wisselgeld: ontvangen - totaal, tekort: 0 } : { ok: false, wisselgeld: 0, tekort: totaal - ontvangen };
+}
+
+/** Invoer van het numeriek toetsenbord, bv. "12,5" → 1250 centen. */
+function invoerNaarCenten(invoer) {
+  if (!invoer) return 0;
+  const delen = String(invoer).split(',');
+  const heel = parseInt(delen[0] || '0', 10) || 0;
+  const dec = parseInt(((delen[1] || '') + '00').slice(0, 2), 10) || 0;
+  return heel * 100 + dec;
+}
+function centenNaarInvoer(c) {
+  if (!c) return '';
+  return c % 100 === 0 ? String(c / 100) : Math.floor(c / 100) + ',' + String(c % 100).padStart(2, '0');
+}
+function invoerToets(invoer, toets) {
+  const s = invoer || '';
+  if (toets === '⌫') return s.slice(0, -1);
+  if (toets === ',') return s.indexOf(',') !== -1 ? s : (s === '' ? '0,' : s + ',');
+  if (!/^\d$/.test(toets)) return s;
+  const delen = s.split(',');
+  if (delen.length === 2) return delen[1].length >= 2 ? s : s + toets;
+  if (s === '0') return toets;
+  if (s.length >= 4) return s; // max € 9.999
+  return s + toets;
+}
+function invoerOptellen(invoer, centen) {
+  return centenNaarInvoer(Math.min(invoerNaarCenten(invoer) + centen, 999999));
+}
+
+function nieuweId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+
+/** o: { id, tijdstip (ISO), toestel, betaalwijze: 'Cash'|'QR', ontvangen (centen, enkel cash) } */
+function maakTransactie(bestelling, o) {
+  const regels = maakRegels(bestelling);
+  if (!regels.length) throw new Error('Lege bestelling');
+  const totaal = regels.reduce((s, r) => s + r.regeltotaal, 0);
+  const t = {
+    id: o.id, tijdstip: o.tijdstip, toestel: o.toestel, regels: regels, totaal: totaal,
+    betaalwijze: o.betaalwijze, ontvangen: null, wisselgeld: null
+  };
+  if (o.betaalwijze === 'Cash') {
+    const w = wisselgeld(totaal, o.ontvangen);
+    if (!w.ok) throw new Error('Ontvangen bedrag is te laag');
+    t.ontvangen = o.ontvangen;
+    t.wisselgeld = w.wisselgeld;
+  } else if (o.betaalwijze !== 'QR') {
+    throw new Error('Onbekende betaalwijze');
+  }
+  return t;
+}
+
+/** Lokaal overzicht van deze gsm, met exact dezelfde berekening als de server. */
+function historiekNaarTotalen(historiek) {
+  const transacties = historiek.map(t => ({ id: t.id, toestel: t.toestel, totaal: t.totaal, betaalwijze: t.betaalwijze, status: t.status }));
+  const regels = [];
+  historiek.forEach(t => (t.regels || []).forEach(r => regels.push({
+    id: t.id, toestel: t.toestel, categorie: r.categorie, product: r.product, smaak: r.smaak,
+    aantal: r.aantal, eenheidsprijs: r.eenheidsprijs, regeltotaal: r.regeltotaal, jenevers: r.jenevers, status: t.status
+  })));
+  return berekenTotalen(transacties, regels);
+}
+/* ===== LOGICA EINDE ===== */
+
+/* ====================== APP ====================== */
+const APP_VERSIE = '1.0.0';
+const SLEUTEL = {
+  instellingen: 'kassa_instellingen',
+  wachtrij: 'kassa_wachtrij',
+  historiek: 'kassa_historiek',
+  bestelling: 'kassa_bestelling',
+  mislukt: 'kassa_mislukt'
+};
+const PAKKET_GROOTTE = 20;       // transacties per verzending
+const TIMEOUT_MS = 20000;
+const HERHAAL_MS = 30000;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function lees(sleutel, standaard) {
+  try {
+    const v = localStorage.getItem(sleutel);
+    return v == null ? standaard : JSON.parse(v);
+  } catch (e) { return standaard; }
+}
+function schrijf(sleutel, waarde) { localStorage.setItem(sleutel, JSON.stringify(waarde)); }
+function instellingen() { return Object.assign({ toestel: '', url: '', token: '' }, lees(SLEUTEL.instellingen, {})); }
+function wachtrij() { const q = lees(SLEUTEL.wachtrij, []); return Array.isArray(q) ? q : []; }
+function historiek() { const h = lees(SLEUTEL.historiek, []); return Array.isArray(h) ? h : []; }
+function tijdKort(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); }
+
+const staat = {
+  view: 'kassa',
+  cat: 'warm',
+  bestelling: (lees(SLEUTEL.bestelling, []) || []).filter(l => l && productOpId(l.productId) && l.aantal > 0),
+  paneelOpen: false,
+  afrekenen: { stap: 'keuze', invoer: '' },
+  bezigMetBevestigen: false,
+  overzichtBron: 'alle',
+  overzichtVolgnr: 0
+};
+const sync = { bezig: false, verbonden: null, fout: '' };
+
+/* ---------- Kleine hulpjes ---------- */
+let toastTimer = null;
+function toast(tekst, rood, duur) {
+  const t = $('#toast');
+  t.textContent = tekst;
+  t.className = 'toast toon' + (rood ? ' rood' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast' + (rood ? ' rood' : ''); }, duur || 1600);
+}
+function verbergToast() { clearTimeout(toastTimer); $('#toast').className = 'toast'; }
+function flits(knop, klasse) {
+  if (!knop) return;
+  klasse = klasse || 'tik';
+  knop.classList.remove(klasse);
+  void knop.offsetWidth;
+  knop.classList.add(klasse);
+}
+function trillen(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 15); } catch (e) { /* niet ondersteund */ } }
+
+let bevestigOplosser = null;
+function bevestig(titel, html, jaLabel, neeLabel) {
+  $('#bevestigTitel').textContent = titel;
+  $('#bevestigTekst').innerHTML = html || '';
+  $('#bevestigJa').textContent = jaLabel || 'Ja';
+  $('#bevestigNee').textContent = neeLabel || 'Nee';
+  $('#bevestigDialoog').hidden = false;
+  return new Promise(res => { bevestigOplosser = res; });
+}
+function sluitBevestig(antwoord) {
+  $('#bevestigDialoog').hidden = true;
+  if (bevestigOplosser) { const r = bevestigOplosser; bevestigOplosser = null; r(antwoord); }
+}
+
+function updateBalkHoogte() {
+  const balk = $('#kassaBalk');
+  const h = balk.hidden ? 0 : balk.offsetHeight;
+  document.documentElement.style.setProperty('--balk-h', h + 'px');
+}
+
+/* ---------- Kassa: tabs en producten ---------- */
+function renderTabs() {
+  $('#tabs').innerHTML = CATEGORIEEN.map(c =>
+    `<button class="tab" role="tab" data-cat="${c.id}" aria-selected="${c.id === staat.cat}"><span class="ico">${c.icoon}</span>${esc(c.kort)}</button>`
+  ).join('');
+}
+function renderRaster() {
+  const cat = categorieOpId(staat.cat);
+  $('#catTitel').textContent = cat.naam;
+  $('#raster').innerHTML = PRODUCTEN.filter(p => p.cat === staat.cat).map(p => {
+    let extra = '';
+    if (p.waarborg) extra = p.jenevers + ' jenevers · ID als waarborg';
+    else if (p.jenevers) extra = /\(\d+ jenevers\)/.test(p.naam) ? 'kies smaak' : p.jenevers + (p.jenevers === 1 ? ' jenever' : ' jenevers') + ' · kies smaak';
+    else if (p.id === 'nagel') extra = 'per stuk';
+    return `<button class="product${p.jenevers ? ' jenever' : ''}" data-id="${p.id}">
+      <span><span class="naam">${esc(p.naam)}</span>${extra ? `<br><span class="extra">${esc(extra)}</span>` : ''}</span>
+      <span class="prijs">${euro(p.prijs)}</span><span class="badge" hidden></span></button>`;
+  }).join('');
+  updateBadges();
+}
+function updateBadges() {
+  const aantallen = aantalPerProduct(staat.bestelling);
+  document.querySelectorAll('#raster .product').forEach(k => {
+    const n = aantallen[k.dataset.id] || 0;
+    const b = k.querySelector('.badge');
+    b.hidden = n === 0;
+    b.textContent = n;
+  });
+}
+function kiesCategorie(id) {
+  staat.cat = id;
+  renderTabs();
+  renderRaster();
+  window.scrollTo(0, 0);
+}
+
+function productTik(id, knop) {
+  const p = productOpId(id);
+  if (!p) return;
+  flits(knop);
+  trillen();
+  if (p.smaak) { openSmaak(p); return; }
+  voegToe(p.id, '');
+}
+function voegToe(productId, smaak) {
+  staat.bestelling = bestellingToevoegen(staat.bestelling, productId, smaak);
+  bewaarBestelling();
+  updateBadges();
+  renderBalk(true);
+}
+function bewaarBestelling() {
+  try { schrijf(SLEUTEL.bestelling, staat.bestelling); } catch (e) { /* geen ramp: enkel de lopende bestelling */ }
+}
+
+/* ---------- Smaakkeuze ---------- */
+let smaakProduct = null;
+function openSmaak(p) {
+  smaakProduct = p;
+  $('#smaakTitel').textContent = 'Kies smaak';
+  $('#smaakSub').textContent = p.naam + ' · ' + euro(p.prijs);
+  $('#smaakWaarborg').hidden = !p.waarborg;
+  $('#smaken').innerHTML = SMAKEN.map(s => `<button class="smaak" data-smaak="${esc(s)}">${esc(s)}</button>`).join('');
+  $('#smaakDialoog').hidden = false;
+}
+function kiesSmaak(smaak) {
+  const p = smaakProduct;
+  $('#smaakDialoog').hidden = true;
+  smaakProduct = null;
+  if (!p) return;
+  voegToe(p.id, smaak);
+  trillen();
+  if (p.waarborg) toast('⚠️ Vergeet de ID als waarborg niet!', true, 3500);
+  else toast('+1 ' + p.naam + ' – ' + smaak);
+}
+
+/* ---------- Balk en uitgeklapte bestelling ---------- */
+function renderBalk(bump) {
+  const t = bestellingTotalen(staat.bestelling);
+  $('#svAantal').textContent = t.aantal === 1 ? '1 item' : t.aantal + ' items';
+  $('#svTotaal').textContent = euro(t.totaal);
+  $('#afrekenKnop').disabled = t.aantal === 0;
+  $('#wissenKnop').disabled = t.aantal === 0;
+  $('#svHint').textContent = staat.paneelOpen ? '▼ Verberg bestelling' : '▲ Toon bestelling';
+  if (bump) flits($('#svTotaal'), 'bump');
+  if (staat.paneelOpen) renderBestelling();
+}
+function renderBestelling() {
+  const regels = maakRegels(staat.bestelling);
+  const sleutels = staat.bestelling.filter(l => productOpId(l.productId) && l.aantal > 0).map(l => l.sleutel);
+  let html = `<div class="paneel-kop"><h2>Bestelling</h2></div>`;
+  if (!regels.length) html += '<div class="leeg">Nog niets in de bestelling.<br>Tik op een product om het toe te voegen.</div>';
+  html += regels.map((r, i) => `
+    <div class="regel">
+      <div class="regel-kop"><span class="regel-naam">${esc(regelLabel(r))}</span><span class="regel-totaal">${euro(r.regeltotaal)}</span></div>
+      <div class="regel-sub">${r.aantal} × ${euro(r.eenheidsprijs)}${r.jenevers ? ' · ' + r.jenevers + (r.jenevers === 1 ? ' jenever' : ' jenevers') : ''}</div>
+      <div class="regel-bed">
+        <button class="rk rk-weg" data-regel="weg" data-sleutel="${esc(sleutels[i])}">🗑 Verwijder</button>
+        <button class="rk" data-regel="min" data-sleutel="${esc(sleutels[i])}" aria-label="Eén minder">−</button>
+        <span class="regel-aantal">${r.aantal}</span>
+        <button class="rk" data-regel="plus" data-sleutel="${esc(sleutels[i])}" aria-label="Eén meer">+</button>
+      </div>
+    </div>`).join('');
+  $('#bestellingInhoud').innerHTML = html;
+}
+function toggleBestelling(open) {
+  staat.paneelOpen = typeof open === 'boolean' ? open : !staat.paneelOpen;
+  updateBalkHoogte();
+  $('#bestellingPaneel').hidden = !staat.paneelOpen;
+  $('#samenvatting').setAttribute('aria-expanded', String(staat.paneelOpen));
+  renderBalk(false);
+}
+async function wissen() {
+  const t = bestellingTotalen(staat.bestelling);
+  if (!t.aantal) return;
+  const ok = await bevestig('Bestelling wissen?', `${t.aantal} ${t.aantal === 1 ? 'item' : 'items'} · <b>${euro(t.totaal)}</b> worden verwijderd.`, 'Ja, wissen', 'Nee');
+  if (!ok) return;
+  staat.bestelling = [];
+  bewaarBestelling();
+  updateBadges();
+  toggleBestelling(false);
+  toast('Bestelling gewist');
+}
+
+/* ---------- Afrekenen ---------- */
+function openAfrekenen() {
+  if (!bestellingTotalen(staat.bestelling).aantal) return;
+  if (!instellingen().toestel) {
+    toast('Vul eerst de naam van dit toestel in', true, 2500);
+    toonView('instellingen');
+    return;
+  }
+  toggleBestelling(false);
+  verbergToast();
+  staat.afrekenen = { stap: 'keuze', invoer: '' };
+  $('#afrekenScherm').hidden = false;
+  renderAfrekenen();
+}
+function sluitAfrekenen() { $('#afrekenScherm').hidden = true; }
+function afrekenTerug() {
+  if (staat.afrekenen.stap === 'keuze') sluitAfrekenen();
+  else { staat.afrekenen = { stap: 'keuze', invoer: '' }; renderAfrekenen(); }
+}
+function renderAfrekenen() {
+  const a = staat.afrekenen;
+  const tot = bestellingTotalen(staat.bestelling);
+  const body = $('#afrekenBody');
+  body.scrollTop = 0;
+  if (a.stap === 'keuze') {
+    $('#afrekenTitel').textContent = 'Afrekenen';
+    const mini = maakRegels(staat.bestelling).map(r =>
+      `<div><span>${r.aantal}× ${esc(regelLabel(r))}</span><span>${euro(r.regeltotaal)}</span></div>`).join('');
+    body.innerHTML = `
+      <div class="label-c">Te betalen</div>
+      <div class="bedrag-groot">${euro(tot.totaal)}</div>
+      <div class="mini-regels">${mini}</div>
+      <div class="keuze">
+        <button class="keuzeknop" data-actie="kies-cash"><span class="ico">💶</span>Cash</button>
+        <button class="keuzeknop" data-actie="kies-qr"><span class="ico">📱</span>QR-code</button>
+      </div>`;
+  } else if (a.stap === 'cash') {
+    $('#afrekenTitel').textContent = 'Cash';
+    body.innerHTML = `
+      <div class="bedragen">
+        <div class="vak"><div class="label">Te betalen</div><div class="waarde tekst-rood">${euro(tot.totaal)}</div></div>
+        <div class="vak vak-ontv"><div><div class="label">Ontvangen</div><div class="waarde" id="ontvWaarde"></div></div>
+          <button class="wis" data-actie="wis" aria-label="Ontvangen bedrag wissen">Wis</button></div>
+      </div>
+      <div class="wissel" id="wisselVak"><div class="label" id="wisselLabel"></div><div class="waarde" id="wisselWaarde"></div></div>
+      <div class="snel">
+        <button data-actie="gepast">Gepast</button>
+        <button data-snel="500">€ 5</button><button data-snel="1000">€ 10</button>
+        <button data-snel="2000">€ 20</button><button data-snel="5000">€ 50</button>
+      </div>
+      <div class="toetsen">
+        ${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map(k => `<button data-toets="${k}" aria-label="${k === '⌫' ? 'Wis laatste cijfer' : k}">${k}</button>`).join('')}
+      </div>
+      <button class="knop knop-groen breed knop-groot" id="bevestigCash" data-actie="bevestig-cash">Betaling bevestigen</button>`;
+    updateCash();
+  } else {
+    $('#afrekenTitel').textContent = 'QR-code';
+    body.innerHTML = `
+      <div class="qr-uitleg">Laat de klant <b>exact dit bedrag</b> ingeven<br>op de gsm met de QR-code:</div>
+      <div class="bedrag-groot bedrag-qr">${euro(tot.totaal)}</div>
+      <div class="qr-hint">Bevestig pas als de betaling gelukt is.</div>
+      <button class="knop knop-groen breed knop-groot duw-onder" data-actie="bevestig-qr">Betaald via QR – bevestigen</button>`;
+  }
+}
+function updateCash() {
+  const tot = bestellingTotalen(staat.bestelling).totaal;
+  const ontvangen = invoerNaarCenten(staat.afrekenen.invoer);
+  const w = wisselgeld(tot, ontvangen);
+  $('#ontvWaarde').textContent = staat.afrekenen.invoer === '' ? euro(0) : (staat.afrekenen.invoer.endsWith(',') ? euro(ontvangen).replace(/,00$/, ',') : euro(ontvangen));
+  const vak = $('#wisselVak');
+  if (w.ok) {
+    vak.className = 'wissel ok';
+    $('#wisselLabel').textContent = 'Wisselgeld';
+    $('#wisselWaarde').textContent = euro(w.wisselgeld);
+  } else {
+    vak.className = 'wissel tekort';
+    $('#wisselLabel').textContent = ontvangen === 0 ? 'Nog te ontvangen' : 'Te weinig – er ontbreekt';
+    $('#wisselWaarde').textContent = euro(w.tekort);
+  }
+  $('#bevestigCash').disabled = !w.ok;
+}
+function afrekenActie(e) {
+  const k = e.target.closest('button');
+  if (!k || k.disabled) return;
+  const a = staat.afrekenen;
+  if (k.dataset.toets) { a.invoer = invoerToets(a.invoer, k.dataset.toets); updateCash(); return; }
+  if (k.dataset.snel) { a.invoer = invoerOptellen(a.invoer, parseInt(k.dataset.snel, 10)); flits(k, 'bump'); updateCash(); return; }
+  switch (k.dataset.actie) {
+    case 'kies-cash': staat.afrekenen = { stap: 'cash', invoer: '' }; renderAfrekenen(); break;
+    case 'kies-qr': staat.afrekenen = { stap: 'qr', invoer: '' }; renderAfrekenen(); break;
+    case 'wis': a.invoer = ''; updateCash(); break;
+    case 'gepast': a.invoer = centenNaarInvoer(bestellingTotalen(staat.bestelling).totaal); updateCash(); break;
+    case 'bevestig-cash': bevestigBetaling('Cash'); break;
+    case 'bevestig-qr': bevestigBetaling('QR'); break;
+  }
+}
+
+function bevestigBetaling(betaalwijze) {
+  if (staat.bezigMetBevestigen) return;
+  staat.bezigMetBevestigen = true;
+  try {
+    const inst = instellingen();
+    const t = maakTransactie(staat.bestelling, {
+      id: nieuweId(),
+      tijdstip: new Date().toISOString(),
+      toestel: inst.toestel,
+      betaalwijze: betaalwijze,
+      ontvangen: betaalwijze === 'Cash' ? invoerNaarCenten(staat.afrekenen.invoer) : null
+    });
+    // 1. EERST in de lokale wachtrij (overleeft herladen en crashes)
+    const q = wachtrij();
+    q.push({ sleutel: 'transactie:' + t.id, aangemaakt: t.tijdstip, data: { actie: 'transactie', transactie: t } });
+    schrijf(SLEUTEL.wachtrij, q);
+    // 2. Lokale geschiedenis (voor het overzicht zonder internet en annuleren)
+    try {
+      const h = historiek();
+      h.push(Object.assign({}, t, { status: 'OK' }));
+      schrijf(SLEUTEL.historiek, h);
+    } catch (e) { console.warn('Historiek niet bewaard', e); }
+    // 3. Bestelling leegmaken
+    const hadWaarborg = staat.bestelling.some(l => (productOpId(l.productId) || {}).waarborg);
+    staat.bestelling = [];
+    bewaarBestelling();
+    updateBadges();
+    renderBalk(false);
+    sluitAfrekenen();
+    toonSucces(t, hadWaarborg);
+    updateStatus();
+    verzendWachtrij();
+  } catch (e) {
+    alert('Opslaan mislukt: ' + e.message + '\nDe verkoop is NIET geregistreerd. Probeer opnieuw.');
+  } finally {
+    staat.bezigMetBevestigen = false;
+  }
+}
+
+let succesTimer = null;
+function toonSucces(t, waarborg) {
+  let html = '';
+  if (t.betaalwijze === 'Cash') {
+    html = t.wisselgeld > 0
+      ? `<div class="succes-label">Wisselgeld teruggeven</div><div class="succes-bedrag">${euro(t.wisselgeld)}</div>
+         <div class="succes-klein">Ontvangen ${euro(t.ontvangen)} · Totaal ${euro(t.totaal)}</div>`
+      : `<div class="succes-label">Cash · gepast betaald</div><div class="succes-bedrag">${euro(t.totaal)}</div><div class="succes-klein">Geen wisselgeld</div>`;
+  } else {
+    html = `<div class="succes-label">Betaald via QR</div><div class="succes-bedrag">${euro(t.totaal)}</div>`;
+  }
+  if (waarborg) html += '<div class="waarborg">⚠️ Vergeet de ID als waarborg niet!</div>';
+  $('#succesDetail').innerHTML = html;
+  $('#succesKlein').textContent = 'Bewaard op deze gsm · wordt verzonden naar de Sheet';
+  verbergToast();
+  $('#succesScherm').hidden = false;
+  trillen(40);
+  clearTimeout(succesTimer);
+  // Bij QR zonder waarborg mag het scherm vanzelf sluiten; bij cash blijft het wisselgeld staan.
+  if (t.betaalwijze === 'QR' && !waarborg) succesTimer = setTimeout(sluitSucces, 1800);
+}
+function sluitSucces() { clearTimeout(succesTimer); $('#succesScherm').hidden = true; }
+
+/* ---------- Laatste verkoop annuleren ---------- */
+async function annuleerLaatste() {
+  const h = historiek();
+  const laatste = h[h.length - 1];
+  if (!laatste) { toast('Er is nog geen verkoop op deze gsm'); return; }
+  if (laatste.status === 'GEANNULEERD') { toast('De laatste verkoop is al geannuleerd'); return; }
+  const regels = (laatste.regels || []).map(r => `<li>${r.aantal}× ${esc(regelLabel(r))}</li>`).join('');
+  const terug = laatste.betaalwijze === 'Cash'
+    ? `<p class="waarschuwing">Geef de klant ${euro(laatste.totaal)} cash terug.</p>`
+    : `<p class="waarschuwing">QR-betaling: de terugbetaling van ${euro(laatste.totaal)} moet apart gebeuren.</p>`;
+  const ok = await bevestig('Laatste verkoop annuleren?',
+    `<b>${tijdKort(laatste.tijdstip)}</b> · ${esc(laatste.betaalwijze)} · <b>${euro(laatste.totaal)}</b><ul>${regels}</ul>${terug}`,
+    'Ja, annuleren', 'Nee');
+  if (!ok) return;
+  // opnieuw lezen: er kan intussen niets veranderd zijn, maar zo zijn we zeker
+  const h2 = historiek();
+  const t = h2.filter(x => x.id === laatste.id)[0];
+  if (!t || t.status === 'GEANNULEERD') return;
+  try {
+    const q = wachtrij();
+    q.push({ sleutel: 'annulering:' + t.id, aangemaakt: new Date().toISOString(),
+      data: { actie: 'annulering', id: t.id, toestel: instellingen().toestel, tijdstip: new Date().toISOString() } });
+    schrijf(SLEUTEL.wachtrij, q);
+    t.status = 'GEANNULEERD';
+    schrijf(SLEUTEL.historiek, h2);
+  } catch (e) {
+    alert('Annuleren mislukt: ' + e.message);
+    return;
+  }
+  toast('Verkoop geannuleerd');
+  updateStatus();
+  verzendWachtrij();
+}
+
+/* ---------- Synchronisatie ---------- */
+function foutTekst(e) {
+  if (!navigator.onLine) return 'Geen internet';
+  if (e && e.name === 'AbortError') return 'Time-out';
+  if (e && e.name === 'SyntaxError') return 'Onverwacht antwoord van de server';
+  return 'Server niet bereikbaar';
+}
+async function fetchJson(url, opties) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), TIMEOUT_MS) : null;
+  try {
+    const r = await fetch(url, Object.assign({ redirect: 'follow', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }, opties));
+    const tekst = await r.text();
+    return JSON.parse(tekst);
+  } finally { if (timer) clearTimeout(timer); }
+}
+function serverPost(inst, body) {
+  // text/plain = "simple request": geen CORS-preflight nodig voor Apps Script
+  return fetchJson(inst.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+}
+function serverGet(inst, actie) {
+  const u = new URL(inst.url);
+  u.searchParams.set('action', actie);
+  u.searchParams.set('token', inst.token);
+  u.searchParams.set('t', Date.now());
+  return fetchJson(u.toString(), { method: 'GET' });
+}
+
+function verzendWachtrij() {
+  if (navigator.locks && navigator.locks.request) {
+    // voorkomt dubbel verzenden als de app in twee tabbladen open staat
+    return navigator.locks.request('kassa-verzenden', { ifAvailable: true }, lock => lock ? verzendIntern() : null).catch(() => {});
+  }
+  return verzendIntern();
+}
+async function verzendIntern() {
+  if (sync.bezig) return;
+  const inst = instellingen();
+  if (!inst.url || !inst.token) { updateStatus(); return; }
+  if (!wachtrij().length) {
+    // niets te verzenden; was er eerder geen verbinding, test dan even of ze terug is
+    if (sync.verbonden === false && navigator.onLine) {
+      sync.bezig = true; updateStatus();
+      try {
+        const a = await serverGet(inst, 'ping');
+        sync.verbonden = !!a.ok; sync.fout = a.ok ? '' : (a.fout || 'Fout');
+      } catch (e) { sync.verbonden = false; sync.fout = foutTekst(e); }
+      finally { sync.bezig = false; updateStatus(); }
+    } else updateStatus();
+    return;
+  }
+  sync.bezig = true;
+  updateStatus();
+  try {
+    for (let ronde = 0; ronde < 100; ronde++) {
+      const q = wachtrij();
+      if (!q.length) break;
+      const pakket = q.slice(0, PAKKET_GROOTTE);
+      let antwoord;
+      try {
+        antwoord = await serverPost(inst, { token: inst.token, items: pakket.map(i => i.data) });
+      } catch (e) {
+        sync.verbonden = false; sync.fout = foutTekst(e);
+        break;
+      }
+      if (!antwoord || antwoord.ok !== true || !Array.isArray(antwoord.resultaten)) {
+        sync.verbonden = false;
+        sync.fout = antwoord && antwoord.token === false ? 'Token geweigerd' : ((antwoord && antwoord.fout) || 'Serverfout');
+        break;
+      }
+      sync.verbonden = true; sync.fout = '';
+      const klaar = {};
+      const mislukt = [];
+      let allesKlaar = true;
+      pakket.forEach((item, i) => {
+        const r = antwoord.resultaten[i];
+        if (r && r.ok) klaar[item.sleutel] = true;
+        else if (r && r.blijvend) { klaar[item.sleutel] = true; mislukt.push(Object.assign({}, item, { fout: r.fout || 'Geweigerd' })); }
+        else allesKlaar = false;
+      });
+      // opnieuw lezen: intussen kan er een nieuwe verkoop bijgekomen zijn
+      schrijf(SLEUTEL.wachtrij, wachtrij().filter(i => !klaar[i.sleutel]));
+      if (mislukt.length) schrijf(SLEUTEL.mislukt, (lees(SLEUTEL.mislukt, []) || []).concat(mislukt));
+      if (!allesKlaar) {
+        const fout = antwoord.resultaten.filter(r => r && !r.ok && !r.blijvend && !r.overgeslagen)[0];
+        sync.fout = fout ? fout.fout : 'Niet alles verzonden';
+        break;
+      }
+    }
+  } finally {
+    sync.bezig = false;
+    updateStatus();
+    if (staat.view === 'instellingen') vulWachtrijInfo();
+  }
+}
+
+function updateStatus() {
+  const n = wachtrij().length;
+  const inst = instellingen();
+  const wacht = n ? ` · ${n} ${n === 1 ? 'wacht' : 'wachten'}` : '';
+  let kleur, tekst;
+  if (!inst.url || !inst.token) { kleur = 'rood'; tekst = 'Niet ingesteld' + wacht; }
+  else if (sync.verbonden === false) { kleur = 'rood'; tekst = (sync.fout || 'Geen verbinding') + wacht; }
+  else if (n > 0) { kleur = 'oranje'; tekst = `${n} ${n === 1 ? 'transactie wacht' : 'transacties wachten'}`; }
+  else { kleur = 'groen'; tekst = 'Alles verzonden'; }
+  const k = $('#statusKnop');
+  k.className = 'status ' + kleur + (sync.bezig ? ' bezig' : '');
+  $('#statusTekst').textContent = tekst;
+  $('#menuVerzend').textContent = n ? `Nu verzenden (${n})` : 'Nu verzenden';
+}
+
+/* ---------- Overzicht ---------- */
+function tabelRij(cellen, klasse) {
+  return `<tr${klasse ? ` class="${klasse}"` : ''}>${cellen.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`;
+}
+function renderTotalen(t) {
+  const toestellen = t.perToestel.map(x => tabelRij([esc(x.toestel), x.aantal, euro(x.omzet)])).join('')
+    || tabelRij(['<i>Nog geen verkoop</i>', '', '']);
+  const soorten = t.soorten.map(s => tabelRij([esc(s.soort), s.aantal, euro(s.omzet)], s.aantal ? '' : 'nul')).join('');
+  const pakketten = t.jenever.pakketten.map(p => tabelRij([esc(p.product), p.aantal, p.jenevers], p.aantal ? '' : 'nul')).join('');
+  const smaken = t.jenever.perSmaak.map((s, i) => tabelRij([(i + 1) + '. ' + esc(s.smaak), s.jenevers])).join('')
+    || tabelRij(['<i>Nog geen jenevers</i>', '']);
+  const producten = t.categorieen.map(c =>
+    `<tr class="cat"><td colspan="3">${esc(c.categorie)}</td></tr>` +
+    c.producten.map(p => tabelRij([esc(p.product), p.aantal, euro(p.omzet)], p.aantal ? '' : 'nul')).join('') +
+    tabelRij(['Subtotaal ' + esc(c.categorie.toLowerCase()), c.aantal, euro(c.omzet)], 'sub')
+  ).join('');
+  return `
+    <div class="kaart">
+      <h3>Totale omzet</h3>
+      <div class="omzet-groot">${euro(t.omzet.totaal)}</div>
+      <div class="twee"><div><span>💶 Cash</span><b>${euro(t.omzet.cash)}</b></div><div><span>📱 QR</span><b>${euro(t.omzet.qr)}</b></div></div>
+    </div>
+    <div class="kaart">
+      <h3>Transacties: ${t.aantalTransacties}</h3>
+      <table><tr><th>Toestel</th><th class="n">Aantal</th><th class="n">Omzet</th></tr>${toestellen}</table>
+      ${t.aantalGeannuleerd ? `<p class="hulp">${t.aantalGeannuleerd} geannuleerd (niet meegeteld)</p>` : ''}
+    </div>
+    <div class="kaart">
+      <h3>Jenever</h3>
+      <div><span class="jenever-totaal">${t.jenever.totaal}</span> jenevers uitgeschonken</div>
+      <h4>Per pakket</h4>
+      <table><tr><th>Pakket</th><th class="n">Verkocht</th><th class="n">Jenevers</th></tr>${pakketten}</table>
+      <h4>Per smaak (aantal jenevers)</h4>
+      <table>${smaken}</table>
+    </div>
+    <div class="kaart">
+      <h3>Per soort</h3>
+      <table><tr><th>Soort</th><th class="n">Aantal</th><th class="n">Omzet</th></tr>${soorten}</table>
+    </div>
+    <div class="kaart">
+      <h3>Per product</h3>
+      <table><tr><th>Product</th><th class="n">Aantal</th><th class="n">Omzet</th></tr>${producten}
+      ${tabelRij(['Totaal', '', euro(t.omzet.totaal)], 'totaal')}</table>
+    </div>`;
+}
+async function laadOverzicht() {
+  const doel = $('#overzichtInhoud');
+  const volgnr = ++staat.overzichtVolgnr;
+  $('#bronAlle').setAttribute('aria-pressed', String(staat.overzichtBron === 'alle'));
+  $('#bronLokaal').setAttribute('aria-pressed', String(staat.overzichtBron === 'lokaal'));
+  const inst = instellingen();
+  const lokaal = () => historiekNaarTotalen(historiek());
+  const n = wachtrij().length;
+  if (staat.overzichtBron === 'lokaal') {
+    doel.innerHTML = `<div class="melding info">Enkel de verkoop van deze gsm (${esc(inst.toestel || 'naamloos')}).</div>` + renderTotalen(lokaal());
+    return;
+  }
+  doel.innerHTML = '<div class="laden">Totalen ophalen…</div>';
+  const wachtMelding = n ? `<div class="melding let">⚠ ${n} ${n === 1 ? 'transactie' : 'transacties'} van deze gsm ${n === 1 ? 'is' : 'zijn'} nog niet verzonden en ${n === 1 ? 'zit' : 'zitten'} nog niet in deze totalen.</div>` : '';
+  const serverFout = tekst => Object.assign(new Error(tekst), { serverFout: true });
+  try {
+    if (!inst.url || !inst.token) throw serverFout('de app is nog niet ingesteld');
+    const a = await serverGet(inst, 'totalen');
+    if (volgnr !== staat.overzichtVolgnr) return;
+    if (!a.ok) throw serverFout(a.fout || 'onbekende fout');
+    sync.verbonden = true; sync.fout = ''; updateStatus();
+    doel.innerHTML = wachtMelding + `<div class="bijgewerkt">Alle gsm's samen · bijgewerkt om ${tijdKort(a.bijgewerkt || new Date().toISOString())}</div>` + renderTotalen(a.totalen);
+  } catch (e) {
+    if (volgnr !== staat.overzichtVolgnr) return;
+    const reden = e && e.serverFout ? e.message : foutTekst(e);
+    doel.innerHTML = `<div class="melding fout">Geen verbinding met de centrale Sheet (${esc(reden)}).<br>Hieronder zie je enkel de verkoop van deze gsm.</div>` + renderTotalen(lokaal());
+  }
+}
+
+/* ---------- Instellingen ---------- */
+function vulInstellingen() {
+  const inst = instellingen();
+  $('#instToestel').value = inst.toestel;
+  $('#instUrl').value = inst.url;
+  $('#instToken').value = inst.token;
+  $('#instToken').type = 'password';
+  $('#toonToken').textContent = 'Toon';
+  $('#testResultaat').innerHTML = '';
+  $('#instMelding').innerHTML = !inst.toestel
+    ? '<div class="melding info">Welkom! Vul de naam van dit toestel in, plus de URL en de geheime code die je van de organisatie kreeg.</div>' : '';
+  $('#versie').textContent = 'Kassa versie ' + APP_VERSIE;
+  vulWachtrijInfo();
+}
+function vulWachtrijInfo() {
+  const n = wachtrij().length;
+  $('#instWachtrij').textContent = n ? `${n} ${n === 1 ? 'transactie wacht' : 'transacties wachten'} op verzending.` : 'Alles is verzonden.';
+  const m = lees(SLEUTEL.mislukt, []) || [];
+  $('#instMislukt').innerHTML = m.length
+    ? `<div class="melding fout mt">${m.length} ${m.length === 1 ? 'item werd' : 'items werden'} door de server geweigerd:<br>` +
+      m.slice(-5).map(i => esc((i.data && i.data.actie) + ' ' + tijdKort(i.aangemaakt) + ': ' + i.fout)).join('<br>') + '</div>' : '';
+}
+function bewaarInstellingen() {
+  const toestel = $('#instToestel').value.trim();
+  const url = $('#instUrl').value.trim();
+  const token = $('#instToken').value.trim();
+  if (!toestel) { $('#testResultaat').innerHTML = '<div class="melding fout">Vul de naam van dit toestel in.</div>'; return false; }
+  if (url && !/^https:\/\/\S+$/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) { $('#testResultaat').innerHTML = '<div class="melding fout">De URL moet beginnen met https://</div>'; return false; }
+  schrijf(SLEUTEL.instellingen, { toestel: toestel, url: url, token: token });
+  $('#kopToestel').textContent = toestel;
+  sync.verbonden = null; sync.fout = '';
+  updateStatus();
+  return true;
+}
+async function testVerbinding() {
+  if (!bewaarInstellingen()) return;
+  const inst = instellingen();
+  const uit = $('#testResultaat');
+  if (!inst.url || !inst.token) { uit.innerHTML = '<div class="melding fout">Vul de URL en de geheime code in.</div>'; return; }
+  uit.innerHTML = '<div class="melding info">Bezig met testen…</div>';
+  try {
+    const a = await serverGet(inst, 'ping');
+    if (a.ok) {
+      sync.verbonden = true; sync.fout = '';
+      uit.innerHTML = '<div class="melding ok">✓ Verbinding OK – de geheime code is juist.</div>';
+      verzendWachtrij();
+    } else {
+      sync.verbonden = false; sync.fout = a.token === false ? 'Token geweigerd' : (a.fout || 'Fout');
+      uit.innerHTML = `<div class="melding fout">✗ ${esc(a.fout || 'De server weigerde de aanvraag.')}</div>`;
+    }
+  } catch (e) {
+    sync.verbonden = false; sync.fout = foutTekst(e);
+    uit.innerHTML = `<div class="melding fout">✗ ${esc(foutTekst(e))}. Controleer het internet, of de URL eindigt op <b>/exec</b> en of de web-app gedeployed is met toegang voor <b>Iedereen</b>.</div>`;
+  }
+  updateStatus();
+}
+async function wisLokaal() {
+  const n = wachtrij().length;
+  if (n) { await bevestig('Eerst verzenden', `Er ${n === 1 ? 'wacht' : 'wachten'} nog ${n} ${n === 1 ? 'transactie' : 'transacties'} op verzending. Zorg voor internet en verzend die eerst.`, 'OK', 'Sluiten'); return; }
+  const ok = await bevestig('Lokale gegevens wissen?', 'De verkoopgeschiedenis van deze gsm wordt gewist (het lokale overzicht en "laatste verkoop annuleren"). De Google Sheet blijft ongewijzigd.', 'Ja, wissen', 'Nee');
+  if (!ok) return;
+  schrijf(SLEUTEL.historiek, []);
+  schrijf(SLEUTEL.mislukt, []);
+  staat.bestelling = []; bewaarBestelling(); updateBadges(); renderBalk(false);
+  vulWachtrijInfo();
+  toast('Lokale gegevens gewist');
+}
+
+/* ---------- Navigatie ---------- */
+function toonView(v) {
+  staat.view = v;
+  ['kassa', 'overzicht', 'instellingen'].forEach(n => { $('#view-' + n).hidden = n !== v; });
+  $('#kassaBalk').hidden = v !== 'kassa';
+  if (staat.paneelOpen) toggleBestelling(false);
+  updateBalkHoogte();
+  window.scrollTo(0, 0);
+  if (v === 'overzicht') laadOverzicht();
+  if (v === 'instellingen') vulInstellingen();
+}
+function menuActie(actie) {
+  $('#menuDialoog').hidden = true;
+  if (actie === 'overzicht') toonView('overzicht');
+  else if (actie === 'instellingen') toonView('instellingen');
+  else if (actie === 'annuleer') annuleerLaatste();
+  else if (actie === 'verzend') { sync.verbonden = sync.verbonden === false ? null : sync.verbonden; verzendWachtrij(); toast(wachtrij().length ? 'Bezig met verzenden…' : 'Alles is al verzonden'); }
+}
+
+/* ---------- Gebeurtenissen ---------- */
+function koppelGebeurtenissen() {
+  $('#tabs').addEventListener('click', e => { const k = e.target.closest('.tab'); if (k) kiesCategorie(k.dataset.cat); });
+  $('#raster').addEventListener('click', e => { const k = e.target.closest('.product'); if (k) productTik(k.dataset.id, k); });
+  $('#smaken').addEventListener('click', e => { const k = e.target.closest('.smaak'); if (k) kiesSmaak(k.dataset.smaak); });
+  $('#smaakAnnuleer').addEventListener('click', () => { $('#smaakDialoog').hidden = true; smaakProduct = null; });
+  $('#smaakDialoog').addEventListener('click', e => { if (e.target.id === 'smaakDialoog') { $('#smaakDialoog').hidden = true; smaakProduct = null; } });
+
+  $('#samenvatting').addEventListener('click', () => toggleBestelling());
+  $('#bestellingPaneel').addEventListener('click', e => {
+    if (e.target.id === 'bestellingPaneel') { toggleBestelling(false); return; }
+    const k = e.target.closest('[data-regel]');
+    if (!k) return;
+    const s = k.dataset.sleutel;
+    if (k.dataset.regel === 'plus') staat.bestelling = bestellingWijzig(staat.bestelling, s, 1);
+    else if (k.dataset.regel === 'min') staat.bestelling = bestellingWijzig(staat.bestelling, s, -1);
+    else if (k.dataset.regel === 'weg') staat.bestelling = bestellingVerwijder(staat.bestelling, s);
+    bewaarBestelling(); updateBadges(); renderBalk(true); trillen();
+  });
+  $('#wissenKnop').addEventListener('click', wissen);
+  $('#afrekenKnop').addEventListener('click', openAfrekenen);
+
+  $('#afrekenTerug').addEventListener('click', afrekenTerug);
+  $('#afrekenBody').addEventListener('click', afrekenActie);
+  $('#volgendeKnop').addEventListener('click', sluitSucces);
+
+  $('#menuKnop').addEventListener('click', () => { updateStatus(); $('#menuDialoog').hidden = false; });
+  $('#menuDialoog').addEventListener('click', e => {
+    if (e.target.id === 'menuDialoog') { $('#menuDialoog').hidden = true; return; }
+    const k = e.target.closest('[data-menu]');
+    if (k) menuActie(k.dataset.menu);
+  });
+  $('#bevestigJa').addEventListener('click', () => sluitBevestig(true));
+  $('#bevestigNee').addEventListener('click', () => sluitBevestig(false));
+  $('#bevestigDialoog').addEventListener('click', e => { if (e.target.id === 'bevestigDialoog') sluitBevestig(false); });
+
+  document.querySelectorAll('[data-nav]').forEach(k => k.addEventListener('click', () => toonView(k.dataset.nav)));
+  $('#statusKnop').addEventListener('click', () => {
+    const n = wachtrij().length;
+    if (sync.verbonden === false) sync.verbonden = null;
+    verzendWachtrij();
+    toast(n ? `${n} ${n === 1 ? 'transactie' : 'transacties'} worden verzonden…` : 'Alles is verzonden');
+  });
+
+  $('#bronAlle').addEventListener('click', () => { staat.overzichtBron = 'alle'; laadOverzicht(); });
+  $('#bronLokaal').addEventListener('click', () => { staat.overzichtBron = 'lokaal'; laadOverzicht(); });
+  $('#vernieuwKnop').addEventListener('click', laadOverzicht);
+
+  $('#bewaarInst').addEventListener('click', () => {
+    if (bewaarInstellingen()) {
+      $('#testResultaat').innerHTML = '<div class="melding ok">Opgeslagen.</div>';
+      $('#instMelding').innerHTML = '';
+      verzendWachtrij();
+    }
+  });
+  $('#testInst').addEventListener('click', testVerbinding);
+  $('#toonToken').addEventListener('click', () => {
+    const v = $('#instToken');
+    v.type = v.type === 'password' ? 'text' : 'password';
+    $('#toonToken').textContent = v.type === 'password' ? 'Toon' : 'Verberg';
+  });
+  $('#nuVerzenden').addEventListener('click', () => { if (sync.verbonden === false) sync.verbonden = null; verzendWachtrij(); });
+  $('#wisLokaal').addEventListener('click', wisLokaal);
+
+  window.addEventListener('online', () => { sync.verbonden = null; sync.fout = ''; updateStatus(); verzendWachtrij(); });
+  window.addEventListener('offline', () => { sync.verbonden = false; sync.fout = 'Geen internet'; updateStatus(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { updateStatus(); verzendWachtrij(); } });
+  window.addEventListener('storage', e => { if (e.key === SLEUTEL.wachtrij) updateStatus(); });
+  window.addEventListener('resize', updateBalkHoogte);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateBalkHoogte).observe($('#kassaBalk'));
+}
+
+/* ---------- Start ---------- */
+function start() {
+  koppelGebeurtenissen();
+  renderTabs();
+  renderRaster();
+  renderBalk(false);
+  const inst = instellingen();
+  $('#kopToestel').textContent = inst.toestel || 'FC Cara Nero';
+  if (!navigator.onLine) { sync.verbonden = false; sync.fout = 'Geen internet'; }
+  updateStatus();
+  updateBalkHoogte();
+  if (!inst.toestel || !inst.url || !inst.token) toonView('instellingen');
+  verzendWachtrij();
+  setInterval(verzendWachtrij, HERHAAL_MS);
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('service-worker.js').catch(e => console.warn('Service worker niet geregistreerd', e));
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+start();
+</script>
+</body>
+</html>
