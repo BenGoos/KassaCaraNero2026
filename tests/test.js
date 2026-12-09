@@ -320,4 +320,59 @@ test('tekst die op een formule lijkt wordt als tekst bewaard', () => {
   assert.equal(s.blad('Transacties').rijen()[0][2], '=HYPERLINK("x")', 'mock verwijdert de apostrof zoals Sheets');
 });
 
+console.log('\nGemengde smaken per pakket');
+test('enkel 5 + 1, 10 + 2, Skilat en XL Skilat kunnen gemengd worden', () => {
+  assert.deepEqual([...A('PRODUCTEN').filter(p => p.mengen).map(p => p.id)], ['jenever-6', 'jenever-12', 'skilat', 'skilat-xl']);
+});
+test('gelijk verdelen en smaaktekst in vaste volgorde', () => {
+  const v = A('verdeelGelijk');
+  assert.deepEqual({ ...v(['Citroen', 'Appel'], 22) }, { Citroen: 11, Appel: 11 });
+  assert.deepEqual({ ...v(['Graan', 'Citroen', 'Appel'], 22) }, { Graan: 8, Citroen: 7, Appel: 7 });
+  assert.deepEqual({ ...v(['Appel', 'Citroen', 'Cactus', 'Graan'], 6) }, { Appel: 2, Citroen: 2, Cactus: 1, Graan: 1 });
+  const t = A('smaakTekst');
+  assert.equal(t({ Appel: 3, Citroen: 3 }), 'Citroen 3 + Appel 3', 'volgorde van de smakenlijst');
+  assert.equal(t({ Appel: 6 }), 'Appel');
+  assert.equal(t({ Appel: 6, Citroen: 0 }), 'Appel', 'smaak met 0 valt weg');
+  assert.equal(t({ 'Crème Brûlée': 10, 'Appel-Kers': 10 }), 'Appel-Kers 10 + Crème Brûlée 10');
+});
+test('smaakverdeling lezen (ook bij meerdere stuks en bij foute tekst)', () => {
+  const v = (s, a, j) => JSON.parse(JSON.stringify(A('smaakVerdeling')(s, a, j)));
+  assert.deepEqual(v('Citroen 3 + Appel 3', 1, 6), [{ smaak: 'Citroen', jenevers: 3 }, { smaak: 'Appel', jenevers: 3 }]);
+  assert.deepEqual(v('Citroen 3 + Appel 3', 2, 12), [{ smaak: 'Citroen', jenevers: 6 }, { smaak: 'Appel', jenevers: 6 }]);
+  assert.deepEqual(v('Citroen', 2, 12), [{ smaak: 'Citroen', jenevers: 12 }]);
+  assert.deepEqual(v('', 1, 1), [{ smaak: 'Onbekend', jenevers: 1 }]);
+  assert.deepEqual(v('Citroen 3 + Appel 2', 1, 6), [{ smaak: 'Citroen 3 + Appel 2', jenevers: 6 }], 'klopt niet → één geheel');
+});
+test('gemengd pakket in bestelling, Sheet en totalen', () => {
+  const s = nieuweServer(TOKEN);
+  let b = A('bestellingToevoegen')([], 'skilat-xl', A('smaakTekst')({ Citroen: 8, Appel: 7, Graan: 7 }));
+  b = A('bestellingToevoegen')(b, 'skilat-xl', 'Citroen 8 + Appel 7 + Graan 7');
+  b = A('bestellingToevoegen')(b, 'jenever-6', 'Citroen');
+  b = A('bestellingToevoegen')(b, 'jenever-6', A('smaakTekst')({ Vanille: 3, Baileys: 3 }));
+  assert.equal(b.length, 3, 'zelfde verdeling = zelfde regel');
+  const regels = A('maakRegels')(b);
+  assert.equal(A('regelLabel')(regels[0]), 'XL Skilat (22 jenevers) – Citroen 8 + Appel 7 + Graan 7');
+  assert.equal(regels[0].aantal, 2);
+  assert.equal(regels[0].jenevers, 44);
+  const t = A('maakTransactie')(b, { id: A('nieuweId')(), tijdstip: new Date().toISOString(), toestel: 'Bar 1', betaalwijze: 'QR' });
+  assert.equal(t.totaal, 2 * 4250 + 2 * 1250);
+  assert.equal(s.post({ token: TOKEN, items: [item(t)] }).resultaten[0].status, 'opgeslagen');
+  assert.deepEqual(s.blad('Regels').rijen().map(r => [r[4], r[5], r[6], r[9]]), [
+    ['XL Skilat (22 jenevers)', 'Citroen 8 + Appel 7 + Graan 7', 2, 44],
+    ['5 + 1 jenevers', 'Citroen', 1, 6],
+    ['5 + 1 jenevers', 'Baileys 3 + Vanille 3', 1, 6]
+  ]);
+  const tot = s.get({ action: 'totalen', token: TOKEN }).totalen;
+  assert.equal(tot.jenever.totaal, 56);
+  assert.deepEqual(tot.jenever.perSmaak, [
+    { smaak: 'Citroen', jenevers: 22 }, { smaak: 'Appel', jenevers: 14 }, { smaak: 'Graan', jenevers: 14 },
+    { smaak: 'Baileys', jenevers: 3 }, { smaak: 'Vanille', jenevers: 3 }
+  ]);
+  assert.equal(tot.jenever.perSmaak.reduce((x, y) => x + y.jenevers, 0), tot.jenever.totaal, 'smaken tellen op tot het totaal');
+  const xl = tot.jenever.pakketten.find(p => p.product === 'XL Skilat (22 jenevers)');
+  assert.deepEqual({ ...xl }, { product: 'XL Skilat (22 jenevers)', aantal: 2, jenevers: 44 });
+  const lokaal = JSON.parse(JSON.stringify(A('historiekNaarTotalen')([{ ...t, status: 'OK' }])));
+  assert.deepEqual(lokaal, tot, 'lokaal overzicht = centraal');
+});
+
 console.log(`\n${geslaagd} tests geslaagd${process.exitCode ? ', MAAR ER ZIJN FOUTEN' : ''}.\n`);
