@@ -4,7 +4,7 @@
  * Een update op GitHub is dus zichtbaar vanaf de tweede keer openen.
  * Verhoog CACHE_NAAM als je bestanden toevoegt of verwijdert.
  */
-const CACHE_NAAM = 'kassa-caranero-v1';
+const CACHE_NAAM = 'kassa-caranero-v2';
 const BESTANDEN = [
   './',
   './index.html',
