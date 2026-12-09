@@ -351,7 +351,7 @@ const PRODUCTEN = [
   { id: 'jenever-12', naam: '10 + 2 jenevers', cat: 'jenever', prijs: 2500, jenevers: 12, smaak: true, mengen: true },
   { id: 'skilat', naam: 'Skilat (20 jenevers)', cat: 'jenever', prijs: 4000, jenevers: 20, smaak: true, mengen: true },
   { id: 'skilat-xl', naam: 'XL Skilat (22 jenevers)', cat: 'jenever', prijs: 4250, jenevers: 22, smaak: true, mengen: true },
-  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, smaak: true, waarborg: true },
+  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, smaak: true, mengen: true, waarborg: true },
   { id: 'nagel', naam: 'Nagel klop', cat: 'spel', prijs: 50, soort: 'Nagel klop' },
   { id: 'poffertjes-7', naam: '7 poffertjes', cat: 'snack', prijs: 400, soort: 'Poffertjes' },
   { id: 'poffertjes-15', naam: '15 poffertjes', cat: 'snack', prijs: 600, soort: 'Poffertjes' }
