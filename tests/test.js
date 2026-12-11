@@ -1,6 +1,6 @@
 /* Tests voor de kassa: node tests/test.js
  * - de gedeelde blok (productlijst + totalen) is identiek in index.html en Code.gs
- * - berekeningen: totalen, wisselgeld, invoer, jeneveraantallen per pakket en per smaak
+ * - berekeningen: totalen, wisselgeld, invoer, jeneveraantallen per pakket
  * - Code.gs tegen een nagebootste Google Sheet: opslaan, duplicaten, annuleren, token, volgorde, halve schrijfacties
  * - het lokale overzicht en het centrale overzicht geven exact hetzelfde resultaat
  */
@@ -32,7 +32,7 @@ const gedeeldHtml = blok(html, '/* ===== GEDEELD BEGIN', '/* ===== GEDEELD EINDE
 const gedeeldGs = blok(gs, '/* ===== GEDEELD BEGIN', '/* ===== GEDEELD EINDE ===== */');
 const logica = blok(html, '/* ===== LOGICA BEGIN', '/* ===== LOGICA EINDE ===== */');
 const app = vm.createContext({ crypto: globalThis.crypto, console });
-vm.runInContext(gedeeldHtml + '\n' + logica + '\nthis.PRODUCTEN = PRODUCTEN; this.SMAKEN = SMAKEN;', app);
+vm.runInContext(gedeeldHtml + '\n' + logica + '\nthis.PRODUCTEN = PRODUCTEN;', app);
 const A = name => vm.runInContext(name, app);
 
 const { nieuweServer } = require("./mock-sheet");
@@ -40,7 +40,7 @@ const { nieuweServer } = require("./mock-sheet");
 /* ---------- Hulp: transacties maken zoals de app dat doet ---------- */
 function bestelling(items) {
   let b = [];
-  items.forEach(([id, smaak, n]) => { for (let i = 0; i < (n || 1); i++) b = A('bestellingToevoegen')(b, id, smaak || ''); });
+  items.forEach(([id, n]) => { for (let i = 0; i < (n || 1); i++) b = A('bestellingToevoegen')(b, id); });
   return b;
 }
 let teller = 0;
@@ -71,12 +71,12 @@ test('exact 20 producten met de juiste prijzen in centen', () => {
   });
   p.forEach(x => assert.ok(Number.isInteger(x.prijs)));
 });
-test('jeneveraantallen per pakket en smaakkeuze (niet bij nagel klop)', () => {
+test('jeneveraantallen per pakket (niet bij nagel klop), geen smaakkeuze meer', () => {
   const j = Object.fromEntries(A('PRODUCTEN').filter(x => x.jenevers).map(x => [x.naam, x.jenevers]));
   assert.deepEqual(j, { '1 jenever': 1, '5 + 1 jenevers': 6, '10 + 2 jenevers': 12, 'Skilat (20 jenevers)': 20, 'XL Skilat (22 jenevers)': 22, '10 jenevers + spel': 10 });
-  A('PRODUCTEN').forEach(x => assert.equal(!!x.smaak, !!x.jenevers, x.naam));
+  A('PRODUCTEN').forEach(x => assert.ok(!('smaak' in x) && !('mengen' in x), x.naam));
   assert.equal(A('PRODUCTEN').filter(x => x.waarborg).map(x => x.id).join(), 'spel-10');
-  assert.equal(A('SMAKEN').length, 12);
+  assert.equal(vm.runInContext('typeof SMAKEN', app), 'undefined');
 });
 
 console.log('\nBedragen en invoer');
@@ -117,9 +117,9 @@ test('wisselgeld en tekort', () => {
 });
 
 console.log('\nBestelling');
-test('tikken, smaken, plus/min/verwijderen', () => {
-  let b = bestelling([['cola', '', 3], ['jenever-6', 'Citroen', 2], ['jenever-6', 'Appel', 1], ['nagel', '', 4]]);
-  assert.equal(b.length, 4, 'zelfde product + andere smaak = aparte regel');
+test('tikken, plus/min/verwijderen', () => {
+  let b = bestelling([['cola', 3], ['jenever-6', 2], ['jenever-6', 1], ['nagel', 4]]);
+  assert.equal(b.length, 3, 'zelfde product = zelfde regel');
   let t = A('bestellingTotalen')(b);
   assert.equal(t.aantal, 10);
   assert.equal(t.totaal, 3 * 200 + 3 * 1250 + 4 * 50);
@@ -128,15 +128,32 @@ test('tikken, smaken, plus/min/verwijderen', () => {
   assert.equal(A('bestellingTotalen')(b).totaal, 2 * 200 + 3 * 1250 + 200);
   b = A('bestellingWijzig')(b, 'nagel|', -4);
   assert.equal(b.filter(l => l.productId === 'nagel').length, 0, 'regel verdwijnt bij 0');
-  b = A('bestellingVerwijder')(b, 'jenever-6|Appel');
-  assert.deepEqual(b.map(l => l.sleutel), ['cola|', 'jenever-6|Citroen']);
+  b = A('bestellingWijzig')(b, 'jenever-6|', -1);
+  assert.deepEqual([...b.map(l => l.sleutel)], ['cola|', 'jenever-6|']);
   assert.equal(A('aantalPerProduct')(b)['jenever-6'], 2);
   const r = A('maakRegels')(b);
-  assert.equal(A('regelLabel')(r[1]), '5 + 1 jenevers – Citroen');
-  assert.equal(A('regelLabel')(r[0]), 'Cola');
+  assert.equal(r[1].smaak, '', 'kolom Smaak blijft leeg');
+  assert.equal(A('regelLabel')(r[1]), '5 + 1 jenevers');
+  assert.equal(A('regelLabel')({ product: '5 + 1 jenevers', smaak: 'Citroen' }), '5 + 1 jenevers – Citroen', 'oude historiek');
+  b = A('bestellingVerwijder')(b, 'jenever-6|');
+  assert.deepEqual([...b.map(l => l.sleutel)], ['cola|']);
+});
+test('bewaarde bestelling uit een oudere versie (met smaken) wordt samengevoegd per product', () => {
+  const oud = [
+    { sleutel: 'jenever-6|Citroen', productId: 'jenever-6', smaak: 'Citroen', aantal: 2 },
+    { sleutel: 'cola|', productId: 'cola', smaak: '', aantal: 1 },
+    { sleutel: 'jenever-6|Citroen 3 + Appel 3', productId: 'jenever-6', smaak: 'Citroen 3 + Appel 3', aantal: 1 },
+    { sleutel: 'weg|', productId: 'bestaat-niet', aantal: 1 }, null, { productId: 'pils', aantal: 0 }
+  ];
+  const b = JSON.parse(JSON.stringify(A('normaliseerBestelling')(oud)));
+  assert.deepEqual(b, [
+    { sleutel: 'jenever-6|', productId: 'jenever-6', aantal: 3 },
+    { sleutel: 'cola|', productId: 'cola', aantal: 1 }
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(A('normaliseerBestelling')('rommel'))), []);
 });
 test('transactie: cash met wisselgeld, QR zonder, te weinig geweigerd', () => {
-  const t = transactie([['skilat-xl', 'Baileys'], ['pils', '', 2]], 'Cash', 5000);
+  const t = transactie([['skilat-xl'], ['pils', 2]], 'Cash', 5000);
   assert.equal(t.totaal, 4650);
   assert.equal(t.ontvangen, 5000);
   assert.equal(t.wisselgeld, 350);
@@ -156,13 +173,13 @@ const srv = nieuweServer(TOKEN);
 const historiek = [];
 function verkoop(items, bw, ontv, toestel) { const t = transactie(items, bw, ontv, toestel); historiek.push({ ...t, status: 'OK' }); return t; }
 
-const t1 = verkoop([['jenever-6', 'Citroen', 2], ['cola', '', 2]], 'Cash', 3000);          // 2900 · 12 jenevers
-const t2 = verkoop([['skilat', 'Appel'], ['jenever-1', 'Citroen', 3]], 'QR');              // 4750 · 23 jenevers
-const t3 = verkoop([['spel-10', 'Graan'], ['nagel', '', 6]], 'Cash', 2800, 'Jan');         // 2800 · 10 jenevers
-const t4 = verkoop([['koffie', '', 2], ['livinus'], ['choco'], ['choco-baileys'], ['choco-amaretto']], 'QR', null, 'Jan'); // 2400
-const t5 = verkoop([['cava-glas', '', 2], ['cava-fles'], ['pils', '', 5], ['water'], ['cola-zero']], 'Cash', 5000); // 4200
-const t6 = verkoop([['poffertjes-7', '', 2], ['poffertjes-15'], ['jenever-12', 'Citroen']], 'QR', null, 'Jan'); // 1400 + 2500
-const t7 = verkoop([['skilat-xl', 'Gemengd']], 'Cash', 5000);                              // wordt geannuleerd
+const t1 = verkoop([['jenever-6', 2], ['cola', 2]], 'Cash', 3000);          // 2900 · 12 jenevers
+const t2 = verkoop([['skilat'], ['jenever-1', 3]], 'QR');              // 4750 · 23 jenevers
+const t3 = verkoop([['spel-10'], ['nagel', 6]], 'Cash', 2800, 'Jan');         // 2800 · 10 jenevers
+const t4 = verkoop([['koffie', 2], ['livinus'], ['choco'], ['choco-baileys'], ['choco-amaretto']], 'QR', null, 'Jan'); // 2400
+const t5 = verkoop([['cava-glas', 2], ['cava-fles'], ['pils', 5], ['water'], ['cola-zero']], 'Cash', 5000); // 4200
+const t6 = verkoop([['poffertjes-7', 2], ['poffertjes-15'], ['jenever-12']], 'QR', null, 'Jan'); // 1400 + 2500
+const t7 = verkoop([['skilat-xl']], 'Cash', 5000);                              // wordt geannuleerd
 
 test('weigert aanvragen zonder of met foute token', () => {
   assert.deepEqual(srv.post({ token: 'fout', items: [item(t1)] }), { ok: false, token: false, fout: 'Ongeldige geheime code (token)' });
@@ -190,7 +207,8 @@ test('transacties opslaan (één rij per transactie, één rij per regel, bedrag
   assert.deepEqual(qr.slice(3), [47.5, 'QR', '', '', 'OK']);
   const regels = srv.blad('Regels').rijen();
   assert.equal(regels.length, 6);
-  assert.deepEqual(regels[0].slice(2), ['Bar 1', 'Jenever', '5 + 1 jenevers', 'Citroen', 2, 12.5, 25, 12, 'OK']);
+  assert.deepEqual(regels[0].slice(2), ['Bar 1', 'Jenever', '5 + 1 jenevers', '', 2, 12.5, 25, 12, 'OK']);
+  assert.ok(regels.every(r => r[5] === ''), 'kolom Smaak blijft leeg');
   assert.deepEqual(regels[1].slice(2), ['Bar 1', 'Koude dranken', 'Cola', '', 2, 2, 4, 0, 'OK']);
 });
 test('duplicaten worden genegeerd (opnieuw verzonden na time-out)', () => {
@@ -252,16 +270,14 @@ test('transacties per toestel', () => {
     { toestel: 'Jan', aantal: 3, omzet: 2800 + 2400 + 3900 }
   ]);
 });
-test('jenever: per pakket, totaal en per smaak (gesorteerd)', () => {
+test('jenever: per pakket en totaal (geen opsplitsing per smaak meer)', () => {
   const p = Object.fromEntries(tot.jenever.pakketten.map(x => [x.product, [x.aantal, x.jenevers]]));
   assert.deepEqual(p, {
     '1 jenever': [3, 3], '5 + 1 jenevers': [2, 12], '10 + 2 jenevers': [1, 12],
     'Skilat (20 jenevers)': [1, 20], 'XL Skilat (22 jenevers)': [0, 0], '10 jenevers + spel': [1, 10]
   });
   assert.equal(tot.jenever.totaal, 3 + 12 + 12 + 20 + 10);
-  assert.deepEqual(tot.jenever.perSmaak, [
-    { smaak: 'Citroen', jenevers: 12 + 3 + 12 }, { smaak: 'Appel', jenevers: 20 }, { smaak: 'Graan', jenevers: 10 }
-  ]);
+  assert.deepEqual(Object.keys(tot.jenever), ['totaal', 'pakketten']);
 });
 test('totalen per soort', () => {
   const s = Object.fromEntries(tot.soorten.map(x => [x.soort, [x.aantal, x.omzet]]));
@@ -301,7 +317,7 @@ test('lege Sheet geeft nulwaarden', () => {
 test('veel transacties: het blad wordt automatisch groter', () => {
   const s = nieuweServer(TOKEN);
   const items = [];
-  for (let i = 0; i < 50; i++) items.push(item(transactie([['pils', '', 1], ['cola', '', 1]], 'QR')));
+  for (let i = 0; i < 50; i++) items.push(item(transactie([['pils', 1], ['cola', 1]], 'QR')));
   for (let k = 0; k < 12; k++) {
     const batch = items.map(x => ({ actie: 'transactie', transactie: { ...x.transactie, id: x.transactie.id.slice(0, 30) + '-' + k } }));
     assert.ok(s.post({ token: TOKEN, items: batch }).resultaten.every(r => r.status === 'opgeslagen'));
@@ -318,65 +334,6 @@ test('tekst die op een formule lijkt wordt als tekst bewaard', () => {
   const t = transactie([['pils']], 'QR', null, '=HYPERLINK("x")');
   s.post({ token: TOKEN, items: [item(t)] });
   assert.equal(s.blad('Transacties').rijen()[0][2], '=HYPERLINK("x")', 'mock verwijdert de apostrof zoals Sheets');
-});
-
-console.log('\nGemengde smaken per pakket');
-test('5 + 1, 10 + 2, Skilat, XL Skilat en 10 jenevers + spel kunnen gemengd worden', () => {
-  assert.deepEqual([...A('PRODUCTEN').filter(p => p.mengen).map(p => p.id)], ['jenever-6', 'jenever-12', 'skilat', 'skilat-xl', 'spel-10']);
-});
-test('gelijk verdelen en smaaktekst in vaste volgorde', () => {
-  const v = A('verdeelGelijk');
-  assert.deepEqual({ ...v(['Citroen', 'Appel'], 22) }, { Citroen: 11, Appel: 11 });
-  assert.deepEqual({ ...v(['Graan', 'Citroen', 'Appel'], 22) }, { Graan: 8, Citroen: 7, Appel: 7 });
-  assert.deepEqual({ ...v(['Appel', 'Citroen', 'Cactus', 'Graan'], 6) }, { Appel: 2, Citroen: 2, Cactus: 1, Graan: 1 });
-  const zes = ['Citroen', 'Appel', 'Graan', 'Cactus', 'Baileys', 'Vanille'];
-  assert.deepEqual(Object.values(v(zes, 6)), [1, 1, 1, 1, 1, 1], '5 + 1 met 6 verschillende smaken');
-  assert.equal(A('smaakTekst')(v(zes, 6)), 'Citroen 1 + Appel 1 + Graan 1 + Cactus 1 + Baileys 1 + Vanille 1');
-  assert.deepEqual(JSON.parse(JSON.stringify(A('smaakVerdeling')('Citroen 1 + Appel 1 + Graan 1 + Cactus 1 + Baileys 1 + Vanille 1', 1, 6))).map(x => x.jenevers), [1, 1, 1, 1, 1, 1]);
-  const t = A('smaakTekst');
-  assert.equal(t({ Appel: 3, Citroen: 3 }), 'Citroen 3 + Appel 3', 'volgorde van de smakenlijst');
-  assert.equal(t({ Appel: 6 }), 'Appel');
-  assert.equal(t({ Appel: 6, Citroen: 0 }), 'Appel', 'smaak met 0 valt weg');
-  assert.equal(t({ 'Crème Brûlée': 10, 'Appel-Kers': 10 }), 'Appel-Kers 10 + Crème Brûlée 10');
-});
-test('smaakverdeling lezen (ook bij meerdere stuks en bij foute tekst)', () => {
-  const v = (s, a, j) => JSON.parse(JSON.stringify(A('smaakVerdeling')(s, a, j)));
-  assert.deepEqual(v('Citroen 3 + Appel 3', 1, 6), [{ smaak: 'Citroen', jenevers: 3 }, { smaak: 'Appel', jenevers: 3 }]);
-  assert.deepEqual(v('Citroen 3 + Appel 3', 2, 12), [{ smaak: 'Citroen', jenevers: 6 }, { smaak: 'Appel', jenevers: 6 }]);
-  assert.deepEqual(v('Citroen', 2, 12), [{ smaak: 'Citroen', jenevers: 12 }]);
-  assert.deepEqual(v('', 1, 1), [{ smaak: 'Onbekend', jenevers: 1 }]);
-  assert.deepEqual(v('Citroen 3 + Appel 2', 1, 6), [{ smaak: 'Citroen 3 + Appel 2', jenevers: 6 }], 'klopt niet → één geheel');
-});
-test('gemengd pakket in bestelling, Sheet en totalen', () => {
-  const s = nieuweServer(TOKEN);
-  let b = A('bestellingToevoegen')([], 'skilat-xl', A('smaakTekst')({ Citroen: 8, Appel: 7, Graan: 7 }));
-  b = A('bestellingToevoegen')(b, 'skilat-xl', 'Citroen 8 + Appel 7 + Graan 7');
-  b = A('bestellingToevoegen')(b, 'jenever-6', 'Citroen');
-  b = A('bestellingToevoegen')(b, 'jenever-6', A('smaakTekst')({ Vanille: 3, Baileys: 3 }));
-  assert.equal(b.length, 3, 'zelfde verdeling = zelfde regel');
-  const regels = A('maakRegels')(b);
-  assert.equal(A('regelLabel')(regels[0]), 'XL Skilat (22 jenevers) – Citroen 8 + Appel 7 + Graan 7');
-  assert.equal(regels[0].aantal, 2);
-  assert.equal(regels[0].jenevers, 44);
-  const t = A('maakTransactie')(b, { id: A('nieuweId')(), tijdstip: new Date().toISOString(), toestel: 'Bar 1', betaalwijze: 'QR' });
-  assert.equal(t.totaal, 2 * 4250 + 2 * 1250);
-  assert.equal(s.post({ token: TOKEN, items: [item(t)] }).resultaten[0].status, 'opgeslagen');
-  assert.deepEqual(s.blad('Regels').rijen().map(r => [r[4], r[5], r[6], r[9]]), [
-    ['XL Skilat (22 jenevers)', 'Citroen 8 + Appel 7 + Graan 7', 2, 44],
-    ['5 + 1 jenevers', 'Citroen', 1, 6],
-    ['5 + 1 jenevers', 'Baileys 3 + Vanille 3', 1, 6]
-  ]);
-  const tot = s.get({ action: 'totalen', token: TOKEN }).totalen;
-  assert.equal(tot.jenever.totaal, 56);
-  assert.deepEqual(tot.jenever.perSmaak, [
-    { smaak: 'Citroen', jenevers: 22 }, { smaak: 'Appel', jenevers: 14 }, { smaak: 'Graan', jenevers: 14 },
-    { smaak: 'Baileys', jenevers: 3 }, { smaak: 'Vanille', jenevers: 3 }
-  ]);
-  assert.equal(tot.jenever.perSmaak.reduce((x, y) => x + y.jenevers, 0), tot.jenever.totaal, 'smaken tellen op tot het totaal');
-  const xl = tot.jenever.pakketten.find(p => p.product === 'XL Skilat (22 jenevers)');
-  assert.deepEqual({ ...xl }, { product: 'XL Skilat (22 jenevers)', aantal: 2, jenevers: 44 });
-  const lokaal = JSON.parse(JSON.stringify(A('historiekNaarTotalen')([{ ...t, status: 'OK' }])));
-  assert.deepEqual(lokaal, tot, 'lokaal overzicht = centraal');
 });
 
 console.log(`\n${geslaagd} tests geslaagd${process.exitCode ? ', MAAR ER ZIJN FOUTEN' : ''}.\n`);

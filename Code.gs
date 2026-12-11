@@ -333,7 +333,7 @@ const CATEGORIEEN = [
   { id: 'snack', naam: 'Versnaperingen', kort: 'Hapjes', icoon: '🍩' }
 ];
 
-// prijs in centen; jenevers = aantal jenevers per stuk; smaak = smaakkeuze nodig; mengen = meerdere smaken per pakket mogelijk
+// prijs in centen; jenevers = aantal jenevers per stuk; waarborg = ID als waarborg vragen
 const PRODUCTEN = [
   { id: 'choco', naam: 'Chocomelk', cat: 'warm', prijs: 300, soort: 'Chocomelk' },
   { id: 'koffie', naam: 'Koffie', cat: 'warm', prijs: 300, soort: 'Koffie' },
@@ -346,38 +346,18 @@ const PRODUCTEN = [
   { id: 'pils', naam: 'Pils', cat: 'koud', prijs: 200, soort: 'Bier (pils)' },
   { id: 'cava-glas', naam: 'Cava glas', cat: 'koud', prijs: 400, soort: 'Cava glas' },
   { id: 'cava-fles', naam: 'Cava fles', cat: 'koud', prijs: 2000, soort: 'Cava fles' },
-  { id: 'jenever-1', naam: '1 jenever', cat: 'jenever', prijs: 250, jenevers: 1, smaak: true },
-  { id: 'jenever-6', naam: '5 + 1 jenevers', cat: 'jenever', prijs: 1250, jenevers: 6, smaak: true, mengen: true },
-  { id: 'jenever-12', naam: '10 + 2 jenevers', cat: 'jenever', prijs: 2500, jenevers: 12, smaak: true, mengen: true },
-  { id: 'skilat', naam: 'Skilat (20 jenevers)', cat: 'jenever', prijs: 4000, jenevers: 20, smaak: true, mengen: true },
-  { id: 'skilat-xl', naam: 'XL Skilat (22 jenevers)', cat: 'jenever', prijs: 4250, jenevers: 22, smaak: true, mengen: true },
-  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, smaak: true, mengen: true, waarborg: true },
+  { id: 'jenever-1', naam: '1 jenever', cat: 'jenever', prijs: 250, jenevers: 1 },
+  { id: 'jenever-6', naam: '5 + 1 jenevers', cat: 'jenever', prijs: 1250, jenevers: 6 },
+  { id: 'jenever-12', naam: '10 + 2 jenevers', cat: 'jenever', prijs: 2500, jenevers: 12 },
+  { id: 'skilat', naam: 'Skilat (20 jenevers)', cat: 'jenever', prijs: 4000, jenevers: 20 },
+  { id: 'skilat-xl', naam: 'XL Skilat (22 jenevers)', cat: 'jenever', prijs: 4250, jenevers: 22 },
+  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, waarborg: true },
   { id: 'nagel', naam: 'Nagel klop', cat: 'spel', prijs: 50, soort: 'Nagel klop' },
   { id: 'poffertjes-7', naam: '7 poffertjes', cat: 'snack', prijs: 400, soort: 'Poffertjes' },
   { id: 'poffertjes-15', naam: '15 poffertjes', cat: 'snack', prijs: 600, soort: 'Poffertjes' }
 ];
 
-const SMAKEN = ['Citroen', 'Appel', 'Graan', 'Cactus', 'Appel-Kers', 'Baileys', 'Chocolade', 'Vanille',
-  'Galette', 'Amaretto', 'Crème Brûlée', 'Gemengd'];
-
 const SOORTEN = ['Bier (pils)', 'Koffie', 'Chocomelk', 'Frisdrank/water', 'Cava glas', 'Cava fles', 'Poffertjes', 'Nagel klop'];
-
-/**
- * Smaakverdeling van een regel. Een gemengd pakket heeft als smaak bv. "Citroen 3 + Appel 3"
- * (jenevers per pakket). Geeft [{ smaak, jenevers }] voor de hele regel (alle stuks samen).
- * Een gewone smaak, of tekst die niet klopt met het aantal jenevers, telt als één smaak.
- */
-function smaakVerdeling(smaak, aantal, jenevers) {
-  const tekst = String(smaak || '').trim() || 'Onbekend';
-  const delen = tekst.split(' + ').map(d => /^(.*\S)\s+(\d+)$/.exec(d.trim()));
-  if (delen.every(Boolean) && aantal > 0) {
-    const perStuk = delen.map(m => ({ smaak: m[1], jenevers: parseInt(m[2], 10) }));
-    if (perStuk.reduce((som, x) => som + x.jenevers, 0) * aantal === jenevers) {
-      return perStuk.map(x => ({ smaak: x.smaak, jenevers: x.jenevers * aantal }));
-    }
-  }
-  return [{ smaak: tekst, jenevers: jenevers }];
-}
 
 /**
  * Berekent alle totalen. Bedragen in centen.
@@ -393,7 +373,7 @@ function berekenTotalen(transacties, regels) {
     aantalGeannuleerd: 0,
     perToestel: [],
     categorieen: [],
-    jenever: { totaal: 0, pakketten: [], perSmaak: [] },
+    jenever: { totaal: 0, pakketten: [] },
     soorten: []
   };
 
@@ -419,7 +399,6 @@ function berekenTotalen(transacties, regels) {
 
   const perProduct = {};
   const pakketten = {};
-  const smaken = {};
   const soorten = {};
   regels.forEach(r => {
     if (!r || !geldig[r.id] || isGeannuleerd(r.status)) return;
@@ -432,7 +411,6 @@ function berekenTotalen(transacties, regels) {
       if (!pakketten[r.product]) pakketten[r.product] = { product: r.product, aantal: 0, jenevers: 0 };
       pakketten[r.product].aantal += r.aantal;
       pakketten[r.product].jenevers += r.jenevers;
-      smaakVerdeling(r.smaak, r.aantal, r.jenevers).forEach(v => { smaken[v.smaak] = (smaken[v.smaak] || 0) + v.jenevers; });
     }
     const p = PRODUCTEN.filter(x => x.naam === r.product)[0];
     if (p && p.soort) {
@@ -469,13 +447,10 @@ function berekenTotalen(transacties, regels) {
     });
   });
 
-  // Jenever per pakket (vaste volgorde) en per smaak (meest naar minst)
+  // Jenever per pakket (vaste volgorde)
   const pakketNamen = PRODUCTEN.filter(p => p.jenevers > 0).map(p => p.naam);
   Object.keys(pakketten).sort().forEach(n => { if (pakketNamen.indexOf(n) === -1) pakketNamen.push(n); });
   res.jenever.pakketten = pakketNamen.map(n => pakketten[n] || { product: n, aantal: 0, jenevers: 0 });
-  res.jenever.perSmaak = Object.keys(smaken).map(s => ({ smaak: s, jenevers: smaken[s] }))
-    .sort((a, b) => b.jenevers - a.jenevers || volgorde(a.smaak) - volgorde(b.smaak) || a.smaak.localeCompare(b.smaak));
-  function volgorde(s) { const i = SMAKEN.indexOf(s); return i === -1 ? 999 : i; }
 
   res.soorten = SOORTEN.map(s => ({ soort: s, aantal: soorten[s] ? soorten[s].aantal : 0, omzet: soorten[s] ? soorten[s].omzet : 0 }));
   return res;
