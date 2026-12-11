@@ -177,23 +177,6 @@ main{padding-top:calc(var(--kop-h) + var(--veilig-boven))}
 .dialoog-tekst{font-size:17px;line-height:1.45;margin:12px 0;color:var(--tekst)}
 .dialoog-tekst ul{margin:6px 0;padding-left:20px;color:var(--tekst-zacht)}
 .dialoog-knoppen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.smaken{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
-.smaak{min-height:64px;border-radius:16px;background:var(--oppervlak-2);border:1.5px solid var(--rand);font-size:18px;font-weight:800;color:var(--tekst);
-  transition:transform .08s,border-color .1s}
-.smaak:active{border-color:var(--accent);box-shadow:var(--gloed);background:var(--oppervlak-3);transform:scale(.97)}
-.smaak{position:relative}
-.smaken.drie{grid-template-columns:repeat(3,1fr)}
-.smaken.drie .smaak{font-size:15px;padding:0 6px;line-height:1.15}
-.smaak.gekozen{border-color:var(--accent);background:var(--accent-zacht);box-shadow:var(--gloed)}
-.smaak-aantal{position:absolute;top:-8px;right:-6px;min-width:28px;height:28px;padding:0 7px;border-radius:999px;background:var(--accent-verloop);
-  color:var(--accent-tekst);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px var(--oppervlak);font-variant-numeric:tabular-nums}
-#mengKnop{margin-top:2px}
-.meng-lijst{margin:0 0 6px}
-.meng-rij{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--rand)}
-.meng-rij:last-child{border-bottom:0}
-.meng-naam{flex:1;min-width:0;font-weight:700;font-size:17px}
-.smaak-voet{display:flex;gap:10px;margin-top:10px}
-.smaak-voet .knop{flex:1}
 .waarborg{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--waarschuwing);color:#1F1600;font-weight:900;font-size:20px;
   padding:16px 14px;border-radius:20px;text-align:center;margin-top:12px;line-height:1.25;box-shadow:0 0 26px rgba(251,191,36,.3)}
 .waarborg .icoon{width:28px;height:28px;stroke-width:2.2}
@@ -295,11 +278,6 @@ tr.totaal td{font-weight:900;font-size:17px;border-bottom:0}
 .kpi.hoofd span{color:var(--accent-tekst);opacity:.8}
 .kpi.hoofd b{color:var(--accent-tekst);font-size:clamp(40px,13vw,60px);font-weight:900}
 .pil{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--pil);color:var(--pil-tekst);font-size:12px;font-weight:800;margin-right:6px}
-.smaakbalk{padding:7px 0}
-.smaakbalk-kop{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:6px}
-.smaakbalk-kop b{color:var(--accent);font-variant-numeric:tabular-nums}
-.spoor{height:10px;border-radius:999px;background:var(--oppervlak-2);overflow:hidden}
-.spoor i{display:block;height:100%;border-radius:999px;background:var(--accent-verloop);box-shadow:0 0 12px rgba(94,234,212,.35)}
 .melding{padding:12px 14px;border-radius:16px;margin-bottom:12px;font-weight:700;line-height:1.4;border:1px solid}
 .melding.fout{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.35);color:#FCA5A5}
 .melding.info{background:var(--accent-zacht);border-color:rgba(94,234,212,.28);color:#99F6E4}
@@ -331,7 +309,7 @@ label:first-child{margin-top:0}
 /* ---------- Minder beweging ---------- */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .product:active,.knop:active:not(:disabled),.tab:active,.rk:active,.smaak:active,.toetsen button:active,.keuzeknop:active,
+  .product:active,.knop:active:not(:disabled),.tab:active,.rk:active,.toetsen button:active,.keuzeknop:active,
   .terug:active,.status:active,.menuknop:active{transform:none!important}
 }
 </style>
@@ -423,25 +401,6 @@ label:first-child{margin-top:0}
   <div class="paneel-inhoud" id="bestellingInhoud"></div>
 </div>
 
-<!-- SMAAKKEUZE -->
-<div class="overlay" id="smaakDialoog" hidden>
-  <div class="dialoog" role="dialog" aria-modal="true" aria-labelledby="smaakTitel">
-    <h2 id="smaakTitel">Kies smaak</h2>
-    <div class="sub" id="smaakSub"></div>
-    <div class="waarborg" id="smaakWaarborg" hidden><svg class="icoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 3.9 2.4 17.6a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5M12 17h.01"/></svg><span>Vergeet de ID als waarborg niet!</span></div>
-    <div class="smaken" id="smaken"></div>
-    <button class="knop knop-licht breed" id="mengKnop" hidden>Meerdere smaken verdelen…</button>
-    <div id="mengPaneel" hidden>
-      <div class="melding info" id="mengStatus" role="status"></div>
-      <div class="meng-lijst" id="mengLijst"></div>
-    </div>
-    <div class="smaak-voet">
-      <button class="knop knop-rand" id="smaakAnnuleer">Annuleren</button>
-      <button class="knop knop-rood" id="mengToevoegen" hidden>Toevoegen</button>
-    </div>
-  </div>
-</div>
-
 <!-- MENU -->
 <div class="overlay" id="menuDialoog" hidden>
   <div class="dialoog" role="dialog" aria-modal="true" aria-label="Menu">
@@ -502,7 +461,7 @@ const CATEGORIEEN = [
   { id: 'snack', naam: 'Versnaperingen', kort: 'Hapjes', icoon: '🍩' }
 ];
 
-// prijs in centen; jenevers = aantal jenevers per stuk; smaak = smaakkeuze nodig; mengen = meerdere smaken per pakket mogelijk
+// prijs in centen; jenevers = aantal jenevers per stuk; waarborg = ID als waarborg vragen
 const PRODUCTEN = [
   { id: 'choco', naam: 'Chocomelk', cat: 'warm', prijs: 300, soort: 'Chocomelk' },
   { id: 'koffie', naam: 'Koffie', cat: 'warm', prijs: 300, soort: 'Koffie' },
@@ -515,38 +474,18 @@ const PRODUCTEN = [
   { id: 'pils', naam: 'Pils', cat: 'koud', prijs: 200, soort: 'Bier (pils)' },
   { id: 'cava-glas', naam: 'Cava glas', cat: 'koud', prijs: 400, soort: 'Cava glas' },
   { id: 'cava-fles', naam: 'Cava fles', cat: 'koud', prijs: 2000, soort: 'Cava fles' },
-  { id: 'jenever-1', naam: '1 jenever', cat: 'jenever', prijs: 250, jenevers: 1, smaak: true },
-  { id: 'jenever-6', naam: '5 + 1 jenevers', cat: 'jenever', prijs: 1250, jenevers: 6, smaak: true, mengen: true },
-  { id: 'jenever-12', naam: '10 + 2 jenevers', cat: 'jenever', prijs: 2500, jenevers: 12, smaak: true, mengen: true },
-  { id: 'skilat', naam: 'Skilat (20 jenevers)', cat: 'jenever', prijs: 4000, jenevers: 20, smaak: true, mengen: true },
-  { id: 'skilat-xl', naam: 'XL Skilat (22 jenevers)', cat: 'jenever', prijs: 4250, jenevers: 22, smaak: true, mengen: true },
-  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, smaak: true, mengen: true, waarborg: true },
+  { id: 'jenever-1', naam: '1 jenever', cat: 'jenever', prijs: 250, jenevers: 1 },
+  { id: 'jenever-6', naam: '5 + 1 jenevers', cat: 'jenever', prijs: 1250, jenevers: 6 },
+  { id: 'jenever-12', naam: '10 + 2 jenevers', cat: 'jenever', prijs: 2500, jenevers: 12 },
+  { id: 'skilat', naam: 'Skilat (20 jenevers)', cat: 'jenever', prijs: 4000, jenevers: 20 },
+  { id: 'skilat-xl', naam: 'XL Skilat (22 jenevers)', cat: 'jenever', prijs: 4250, jenevers: 22 },
+  { id: 'spel-10', naam: '10 jenevers + spel', cat: 'spel', prijs: 2500, jenevers: 10, waarborg: true },
   { id: 'nagel', naam: 'Nagel klop', cat: 'spel', prijs: 50, soort: 'Nagel klop' },
   { id: 'poffertjes-7', naam: '7 poffertjes', cat: 'snack', prijs: 400, soort: 'Poffertjes' },
   { id: 'poffertjes-15', naam: '15 poffertjes', cat: 'snack', prijs: 600, soort: 'Poffertjes' }
 ];
 
-const SMAKEN = ['Citroen', 'Appel', 'Graan', 'Cactus', 'Appel-Kers', 'Baileys', 'Chocolade', 'Vanille',
-  'Galette', 'Amaretto', 'Crème Brûlée', 'Gemengd'];
-
 const SOORTEN = ['Bier (pils)', 'Koffie', 'Chocomelk', 'Frisdrank/water', 'Cava glas', 'Cava fles', 'Poffertjes', 'Nagel klop'];
-
-/**
- * Smaakverdeling van een regel. Een gemengd pakket heeft als smaak bv. "Citroen 3 + Appel 3"
- * (jenevers per pakket). Geeft [{ smaak, jenevers }] voor de hele regel (alle stuks samen).
- * Een gewone smaak, of tekst die niet klopt met het aantal jenevers, telt als één smaak.
- */
-function smaakVerdeling(smaak, aantal, jenevers) {
-  const tekst = String(smaak || '').trim() || 'Onbekend';
-  const delen = tekst.split(' + ').map(d => /^(.*\S)\s+(\d+)$/.exec(d.trim()));
-  if (delen.every(Boolean) && aantal > 0) {
-    const perStuk = delen.map(m => ({ smaak: m[1], jenevers: parseInt(m[2], 10) }));
-    if (perStuk.reduce((som, x) => som + x.jenevers, 0) * aantal === jenevers) {
-      return perStuk.map(x => ({ smaak: x.smaak, jenevers: x.jenevers * aantal }));
-    }
-  }
-  return [{ smaak: tekst, jenevers: jenevers }];
-}
 
 /**
  * Berekent alle totalen. Bedragen in centen.
@@ -562,7 +501,7 @@ function berekenTotalen(transacties, regels) {
     aantalGeannuleerd: 0,
     perToestel: [],
     categorieen: [],
-    jenever: { totaal: 0, pakketten: [], perSmaak: [] },
+    jenever: { totaal: 0, pakketten: [] },
     soorten: []
   };
 
@@ -588,7 +527,6 @@ function berekenTotalen(transacties, regels) {
 
   const perProduct = {};
   const pakketten = {};
-  const smaken = {};
   const soorten = {};
   regels.forEach(r => {
     if (!r || !geldig[r.id] || isGeannuleerd(r.status)) return;
@@ -601,7 +539,6 @@ function berekenTotalen(transacties, regels) {
       if (!pakketten[r.product]) pakketten[r.product] = { product: r.product, aantal: 0, jenevers: 0 };
       pakketten[r.product].aantal += r.aantal;
       pakketten[r.product].jenevers += r.jenevers;
-      smaakVerdeling(r.smaak, r.aantal, r.jenevers).forEach(v => { smaken[v.smaak] = (smaken[v.smaak] || 0) + v.jenevers; });
     }
     const p = PRODUCTEN.filter(x => x.naam === r.product)[0];
     if (p && p.soort) {
@@ -638,13 +575,10 @@ function berekenTotalen(transacties, regels) {
     });
   });
 
-  // Jenever per pakket (vaste volgorde) en per smaak (meest naar minst)
+  // Jenever per pakket (vaste volgorde)
   const pakketNamen = PRODUCTEN.filter(p => p.jenevers > 0).map(p => p.naam);
   Object.keys(pakketten).sort().forEach(n => { if (pakketNamen.indexOf(n) === -1) pakketNamen.push(n); });
   res.jenever.pakketten = pakketNamen.map(n => pakketten[n] || { product: n, aantal: 0, jenevers: 0 });
-  res.jenever.perSmaak = Object.keys(smaken).map(s => ({ smaak: s, jenevers: smaken[s] }))
-    .sort((a, b) => b.jenevers - a.jenevers || volgorde(a.smaak) - volgorde(b.smaak) || a.smaak.localeCompare(b.smaak));
-  function volgorde(s) { const i = SMAKEN.indexOf(s); return i === -1 ? 999 : i; }
 
   res.soorten = SOORTEN.map(s => ({ soort: s, aantal: soorten[s] ? soorten[s].aantal : 0, omzet: soorten[s] ? soorten[s].omzet : 0 }));
   return res;
@@ -662,15 +596,27 @@ function euro(centen) {
 
 function productOpId(id) { return PRODUCTEN.filter(p => p.id === id)[0] || null; }
 function categorieOpId(id) { return CATEGORIEEN.filter(c => c.id === id)[0] || null; }
-function regelSleutel(productId, smaak) { return productId + '|' + (smaak || ''); }
+function regelSleutel(productId) { return productId + '|'; }
 
-function bestellingToevoegen(bestelling, productId, smaak) {
-  const sleutel = regelSleutel(productId, smaak);
+function bestellingToevoegen(bestelling, productId) {
+  const sleutel = regelSleutel(productId);
   const kopie = bestelling.map(l => Object.assign({}, l));
   const bestaand = kopie.filter(l => l.sleutel === sleutel)[0];
   if (bestaand) bestaand.aantal += 1;
-  else kopie.push({ sleutel: sleutel, productId: productId, smaak: smaak || '', aantal: 1 });
+  else kopie.push({ sleutel: sleutel, productId: productId, aantal: 1 });
   return kopie;
+}
+/** Bewaarde bestelling inlezen: ongeldige regels weg, oude regels met smaak samenvoegen per product. */
+function normaliseerBestelling(lijst) {
+  const uit = [];
+  (Array.isArray(lijst) ? lijst : []).forEach(l => {
+    const n = l ? Math.floor(Number(l.aantal)) : 0;
+    if (!l || !productOpId(l.productId) || !(n > 0)) return;
+    const bestaand = uit.filter(x => x.productId === l.productId)[0];
+    if (bestaand) bestaand.aantal += n;
+    else uit.push({ sleutel: regelSleutel(l.productId), productId: l.productId, aantal: n });
+  });
+  return uit;
 }
 function bestellingWijzig(bestelling, sleutel, delta) {
   return bestelling.map(l => l.sleutel === sleutel ? Object.assign({}, l, { aantal: l.aantal + delta }) : Object.assign({}, l))
@@ -687,7 +633,7 @@ function maakRegels(bestelling) {
       productId: p.id,
       product: p.naam,
       categorie: categorieOpId(p.cat).naam,
-      smaak: p.smaak ? (l.smaak || '') : '',
+      smaak: '', // kolom Smaak in de Sheet blijft bestaan, maar leeg
       aantal: l.aantal,
       eenheidsprijs: p.prijs,
       regeltotaal: p.prijs * l.aantal,
@@ -708,19 +654,7 @@ function aantalPerProduct(bestelling) {
   bestelling.forEach(l => { uit[l.productId] = (uit[l.productId] || 0) + l.aantal; });
   return uit;
 }
-/** { Citroen: 3, Appel: 3 } → "Citroen 3 + Appel 3" (volgorde van de smakenlijst); één smaak → enkel de naam. */
-function smaakTekst(verdeling) {
-  const volgnr = s => { const i = SMAKEN.indexOf(s); return i === -1 ? 999 : i; };
-  const namen = Object.keys(verdeling).filter(s => verdeling[s] > 0).sort((a, b) => volgnr(a) - volgnr(b));
-  if (namen.length === 1) return namen[0];
-  return namen.map(s => s + ' ' + verdeling[s]).join(' + ');
-}
-/** n jenevers zo gelijk mogelijk verdelen over de gekozen smaken (de rest naar de eerst gekozen). */
-function verdeelGelijk(gekozen, n) {
-  const uit = {};
-  gekozen.forEach((s, i) => { uit[s] = Math.floor(n / gekozen.length) + (i < n % gekozen.length ? 1 : 0); });
-  return uit;
-}
+/** Oude historiek kan nog een smaak bevatten: die tonen we dan mee. */
 function regelLabel(regel) { return regel.smaak ? regel.product + ' – ' + regel.smaak : regel.product; }
 
 /** Wisselgeld of tekort, in centen. */
@@ -843,7 +777,7 @@ function tijdKort(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLoc
 const staat = {
   view: 'kassa',
   cat: 'warm',
-  bestelling: (lees(SLEUTEL.bestelling, []) || []).filter(l => l && productOpId(l.productId) && l.aantal > 0),
+  bestelling: normaliseerBestelling(lees(SLEUTEL.bestelling, []) || []),
   paneelOpen: false,
   afrekenen: { stap: 'keuze', invoer: '' },
   bezigMetBevestigen: false,
@@ -903,7 +837,7 @@ function renderRaster() {
   $('#raster').innerHTML = PRODUCTEN.filter(p => p.cat === staat.cat).map(p => {
     let extra = '';
     if (p.waarborg) extra = p.jenevers + ' jenevers · ID als waarborg';
-    else if (p.jenevers) extra = /\(\d+ jenevers\)/.test(p.naam) ? 'kies smaak' : p.jenevers + (p.jenevers === 1 ? ' jenever' : ' jenevers') + ' · kies smaak';
+    else if (p.jenevers && p.naam.indexOf(p.jenevers + ' jenever') === -1) extra = p.jenevers + ' jenevers';
     else if (p.id === 'nagel') extra = 'per stuk';
     return `<button class="product${p.jenevers ? ' jenever' : ''}" data-id="${p.id}">
       <span><span class="naam">${esc(p.naam)}</span>${extra ? `<br><span class="extra">${esc(extra)}</span>` : ''}</span>
@@ -932,115 +866,17 @@ function productTik(id, knop) {
   if (!p) return;
   flits(knop);
   trillen();
-  if (p.smaak) { openSmaak(p); return; }
-  voegToe(p.id, '');
+  voegToe(p.id);
+  if (p.waarborg) toast('⚠️ Vergeet de ID als waarborg niet!', true, 3500);
 }
-function voegToe(productId, smaak) {
-  staat.bestelling = bestellingToevoegen(staat.bestelling, productId, smaak);
+function voegToe(productId) {
+  staat.bestelling = bestellingToevoegen(staat.bestelling, productId);
   bewaarBestelling();
   updateBadges();
   renderBalk(true);
 }
 function bewaarBestelling() {
   try { schrijf(SLEUTEL.bestelling, staat.bestelling); } catch (e) { /* geen ramp: enkel de lopende bestelling */ }
-}
-
-/* ---------- Smaakkeuze ---------- */
-let smaakProduct = null;
-let menging = null; // { gekozen: [smaken in volgorde], verdeling: { smaak: jenevers } } bij "meerdere smaken"
-function openSmaak(p) {
-  smaakProduct = p;
-  menging = null;
-  verbergToast();
-  $('#smaakSub').textContent = p.naam + ' · ' + euro(p.prijs);
-  $('#smaakWaarborg').hidden = !p.waarborg;
-  renderSmaakDialoog();
-  $('#smaakDialoog').hidden = false;
-}
-function sluitSmaak() {
-  $('#smaakDialoog').hidden = true;
-  smaakProduct = null;
-  menging = null;
-}
-function renderSmaakDialoog() {
-  const p = smaakProduct;
-  const m = menging;
-  if (!p) return;
-  $('#smaakTitel').textContent = m ? `Verdeel ${p.jenevers} jenevers` : 'Kies smaak';
-  $('#mengKnop').hidden = !p.mengen || !!m;
-  $('#mengPaneel').hidden = !m;
-  $('#mengToevoegen').hidden = !m;
-  const lijst = m ? SMAKEN.filter(s => s !== 'Gemengd') : SMAKEN;
-  $('#smaken').classList.toggle('drie', !!m);
-  $('#smaken').innerHTML = lijst.map(s => {
-    const gekozen = !!m && m.gekozen.indexOf(s) !== -1;
-    return `<button class="smaak${gekozen ? ' gekozen' : ''}" data-smaak="${esc(s)}"${m ? ` aria-pressed="${gekozen}"` : ''}>${esc(s)}` +
-      (gekozen ? `<span class="smaak-aantal">${m.verdeling[s] || 0}</span>` : '') + '</button>';
-  }).join('');
-  if (!m) return;
-  const som = m.gekozen.reduce((t, s) => t + (m.verdeling[s] || 0), 0);
-  const rest = p.jenevers - som;
-  const st = $('#mengStatus');
-  if (!m.gekozen.length) { st.className = 'melding info'; st.textContent = 'Tik de smaken aan: de jenevers worden gelijk verdeeld. Pas daarna aan met − en +.'; }
-  else if (rest === 0) { st.className = 'melding ok'; st.textContent = `✓ ${som} van ${p.jenevers} jenevers verdeeld`; }
-  else if (rest > 0) { st.className = 'melding let'; st.textContent = `Nog ${rest} te verdelen (${som} van ${p.jenevers})`; }
-  else { st.className = 'melding fout'; st.textContent = `${-rest} te veel (${som} van ${p.jenevers})`; }
-  $('#mengLijst').innerHTML = m.gekozen.map(s => `
-    <div class="meng-rij">
-      <span class="meng-naam">${esc(s)}</span>
-      <button class="rk" data-meng="min" data-smaak="${esc(s)}" aria-label="Eén ${esc(s)} minder">−</button>
-      <span class="regel-aantal">${m.verdeling[s] || 0}</span>
-      <button class="rk" data-meng="plus" data-smaak="${esc(s)}" aria-label="Eén ${esc(s)} meer">+</button>
-    </div>`).join('');
-  $('#mengToevoegen').disabled = !(m.gekozen.length && rest === 0);
-}
-function startMenging() {
-  menging = { gekozen: [], verdeling: {} };
-  renderSmaakDialoog();
-}
-function mengKies(smaak) {
-  const m = menging;
-  const p = smaakProduct;
-  const i = m.gekozen.indexOf(smaak);
-  if (i === -1) {
-    if (m.gekozen.length >= p.jenevers) { toast('Maximaal ' + p.jenevers + ' smaken'); return; }
-    m.gekozen.push(smaak);
-  } else {
-    m.gekozen.splice(i, 1);
-  }
-  m.verdeling = verdeelGelijk(m.gekozen, p.jenevers);
-  trillen();
-  renderSmaakDialoog();
-}
-function mengWijzig(smaak, delta) {
-  const m = menging;
-  const n = (m.verdeling[smaak] || 0) + delta;
-  if (n < 0 || n > smaakProduct.jenevers) return;
-  m.verdeling[smaak] = n;
-  trillen();
-  renderSmaakDialoog();
-}
-function mengToevoegen() {
-  const m = menging;
-  const p = smaakProduct;
-  if (!m || !p) return;
-  const som = m.gekozen.reduce((t, s) => t + (m.verdeling[s] || 0), 0);
-  if (!m.gekozen.length || som !== p.jenevers) return;
-  const smaak = smaakTekst(m.verdeling);
-  sluitSmaak();
-  voegToe(p.id, smaak);
-  trillen();
-  if (p.waarborg) toast('⚠️ Vergeet de ID als waarborg niet!', true, 3500);
-  else toast('+1 ' + p.naam + ' – ' + smaak);
-}
-function kiesSmaak(smaak) {
-  const p = smaakProduct;
-  sluitSmaak();
-  if (!p) return;
-  voegToe(p.id, smaak);
-  trillen();
-  if (p.waarborg) toast('⚠️ Vergeet de ID als waarborg niet!', true, 3500);
-  else toast('+1 ' + p.naam + ' – ' + smaak);
 }
 
 /* ---------- Balk en uitgeklapte bestelling ---------- */
@@ -1404,10 +1240,6 @@ function renderTotalen(t) {
     || tabelRij(['<i>Nog geen verkoop</i>', '', '']);
   const soorten = t.soorten.map(s => tabelRij([esc(s.soort), s.aantal, euro(s.omzet)], s.aantal ? '' : 'nul')).join('');
   const pakketten = t.jenever.pakketten.map(p => tabelRij([esc(p.product), p.aantal, p.jenevers], p.aantal ? '' : 'nul')).join('');
-  const maxSmaak = t.jenever.perSmaak.length ? t.jenever.perSmaak[0].jenevers : 0; // lijst is al gesorteerd
-  const smaken = t.jenever.perSmaak.map((s, i) => `<div class="smaakbalk"><div class="smaakbalk-kop"><span>${i + 1}. ${esc(s.smaak)}</span><b>${s.jenevers}</b></div>` +
-    `<div class="spoor"><i style="width:${maxSmaak ? Math.max(3, Math.round(s.jenevers / maxSmaak * 100)) : 0}%"></i></div></div>`).join('')
-    || '<p class="hulp"><i>Nog geen jenevers</i></p>';
   const producten = t.categorieen.map(c =>
     `<tr class="cat"><td colspan="3">${esc(c.categorie)}</td></tr>` +
     c.producten.map(p => tabelRij([esc(p.product), p.aantal, euro(p.omzet)], p.aantal ? '' : 'nul')).join('') +
@@ -1428,10 +1260,7 @@ function renderTotalen(t) {
     </div>
     <div class="kaart">
       <h3>Jenever</h3>
-      <h4>Per pakket</h4>
       <table><tr><th>Pakket</th><th class="n">Verkocht</th><th class="n">Jenevers</th></tr>${pakketten}</table>
-      <h4>Per smaak (aantal jenevers)</h4>
-      ${smaken}
     </div>
     <div class="kaart">
       <h3>Per soort</h3>
@@ -1563,19 +1392,6 @@ function menuActie(actie) {
 function koppelGebeurtenissen() {
   $('#tabs').addEventListener('click', e => { const k = e.target.closest('.tab'); if (k) kiesCategorie(k.dataset.cat); });
   $('#raster').addEventListener('click', e => { const k = e.target.closest('.product'); if (k) productTik(k.dataset.id, k); });
-  $('#smaken').addEventListener('click', e => {
-    const k = e.target.closest('.smaak');
-    if (!k) return;
-    if (menging) mengKies(k.dataset.smaak); else kiesSmaak(k.dataset.smaak);
-  });
-  $('#mengKnop').addEventListener('click', startMenging);
-  $('#mengLijst').addEventListener('click', e => {
-    const k = e.target.closest('[data-meng]');
-    if (k) mengWijzig(k.dataset.smaak, k.dataset.meng === 'plus' ? 1 : -1);
-  });
-  $('#mengToevoegen').addEventListener('click', mengToevoegen);
-  $('#smaakAnnuleer').addEventListener('click', sluitSmaak);
-  $('#smaakDialoog').addEventListener('click', e => { if (e.target.id === 'smaakDialoog') sluitSmaak(); });
 
   $('#samenvatting').addEventListener('click', () => toggleBestelling());
   $('#bestellingPaneel').addEventListener('click', e => {
